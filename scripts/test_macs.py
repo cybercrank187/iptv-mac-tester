@@ -152,19 +152,25 @@ def capture_thumbnail(session, portal: str, mac: str, channel_cmd: str, thumb_di
             "-headers", cookie_header,
             "-rw_timeout", "10000000",
             "-i", stream_url,
+            "-ss", "3",
             "-frames:v", "1",
             "-q:v", "4",
             out_path,
         ]
         proc = subprocess.run(
-            cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
             timeout=THUMBNAIL_TIMEOUT_SECONDS,
         )
         if proc.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 0:
             return f"thumbnails/{filename}"
+
+        stderr_tail = proc.stderr.decode("utf-8", errors="replace")[-600:] if proc.stderr else ""
+        print(f"    [thumbnail] {mac}: create_link.cmd={stream_cmd!r} "
+              f"ffmpeg_rc={proc.returncode} stderr_tail={stderr_tail!r}")
         return None
 
-    except (subprocess.TimeoutExpired, requests.RequestException, ValueError, json.JSONDecodeError, OSError):
+    except (subprocess.TimeoutExpired, requests.RequestException, ValueError, json.JSONDecodeError, OSError) as e:
+        print(f"    [thumbnail] {mac}: Ausnahme {type(e).__name__}: {e}")
         return None
 
 
