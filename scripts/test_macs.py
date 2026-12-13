@@ -141,6 +141,10 @@ def capture_thumbnail(session, portal: str, mac: str, channel_cmd: str, thumb_di
         stream_url = stream_cmd[len("ffmpeg "):] if stream_cmd.startswith("ffmpeg ") else stream_cmd
         if not stream_url.startswith(("http://", "https://")):
             return None
+        # Marken-Intro/Bumper-Assets erkennen und ueberspringen (Aufrufer
+        # versucht dann den naechsten Kanal-Kandidaten).
+        if any(marker in stream_url.lower() for marker in ("/intro/", "/brand/", "bumper")):
+            return None
 
         filename = hashlib.sha256(mac.encode()).hexdigest()[:16] + ".jpg"
         out_path = os.path.join(thumb_dir, filename)
@@ -241,11 +245,16 @@ def test_mac(entry: MacEntry, thumb_dir: str | None = None) -> dict:
         result["channel_count"] = len(channel_data)
 
         if thumb_dir:
-            first_cmd = channel_data[0].get("cmd", "")
-            if first_cmd:
-                thumbnail = capture_thumbnail(session, entry.portal, entry.mac, first_cmd, thumb_dir)
+            # Index 0 ist bei vielen Portalen ein Marken-Intro/Bumper-Video,
+            # kein echter Sender - daher mehrere Kandidaten probieren.
+            for channel in channel_data[:6]:
+                cmd = channel.get("cmd", "")
+                if not cmd:
+                    continue
+                thumbnail = capture_thumbnail(session, entry.portal, entry.mac, cmd, thumb_dir)
                 if thumbnail:
                     result["thumbnail"] = thumbnail
+                    break
 
         return result
 
