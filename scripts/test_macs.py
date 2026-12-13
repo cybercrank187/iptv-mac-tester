@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""
+IPTV MAC/Portal Tester - echter Stalker/Ministra Handshake-Test.
+Laeuft serverseitig (lokal oder in GitHub Actions) - keine Browser-Limits (CORS/Mixed-Content).
+
+Parst zwei Eingabeformate automatisch:
+  1) Block-Format (z.B. IPTV Scanner Framework "Hits" Dateien):
+       Portal: http://host
+       Port: 8080
+       MAC: 00:1A:79:XX:XX:XX
+       Laufzeit: ... 102 Tage
+       ----------------------------------------
+  2) Einfach-Format:
+       http://host:port
+       00:1A:79:XX:XX:XX
+       00:1A:79:YY:YY:YY
+
+Testet jeden Eintrag per echtem Stalker-Handshake (portal.php) und meldet
+nur Eintraege, bei denen das Portal ein gueltiges Profil fuer die MAC liefert.
+"""
+
+import re
+import sys
+import json
+import time
+import argparse
+from dataclasses import dataclass, asdict
+from urllib.parse import urlparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import requests
+
+STB_USER_AGENT = (
+    "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 "
+    "(KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3"
+)
+TIMEOUT = 10
+MAX_RETRIES = 3
+RETRY_BACKOFF_SECONDS = 2
+
+
+@dataclass
+class MacEntry:
+    portal: str
+    mac: str
+    runtime_days: int = 0
+    playlist: str = ""
+
+
+def parse_input(text: str) -> list[MacEntry]:
+    """Erkennt automatisch Block-Format oder Einfach-Format."""
+    if "Portal:" in text and "MAC:" in text:
+        return _parse_block_format(text)
+    return _parse_simple_format(text)
+
+
+def _parse_block_format(text: str) -> list[MacEntry]:
+    entries = []
+    blocks = re.split(r"-{5,}", text)
+    for block in blocks:
+        portal_m = re.search(r"Portal:\s*(\S+)", block)
+        port_m = re.search(r"Port:\s*(\d+)", block)
+        mac_m = re.search(r"MAC:\s*([0-9A-Fa-f:]{17})", block)
+        runtime_m = re.search(r"Laufzeit:.*?(\d+)\s*Tage", block)
+        playlist_m = re.search(r"Playlist:\s*(\S+)", block)
+
+        if not (portal_m and mac_m):
+            continue
+
+        portal = portal_m.group(1).rstrip("/")
+        port = port_m.group(1) if port_m else "80"
+        if ":" not in portal.split("//", 1)[-1]:
+            portal = f"{portal}:{port}"
+
+        entries.append(MacEntry(
+            portal=portal,
+            mac=mac_m.group(1).upper(),
+            runtime_days=int(runtime_m.group(1)) if runtime_m else 0,
+            playlist=playlist_m.group(1) if playlist_m else "",
+        ))
+    return entries
+
+
+def _parse_simple_format(text: str) -> list[MacEntry]:
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    if not lines:
+        return []
+
+    portal = ""
+    mac_lines = lines
+    if lines[0].startswith("http"):
+        portal = lines[0].rstrip("/")
+        mac_lines = lines[1:]
+
+    entries = []
+    for line in mac_lines:
+        mac_m = re.match(r"([0-9A-Fa-f:]{17})", line)
+        if mac_m:
+            entries.append(MacEntry(portal=portal, mac=mac_m.group(1).upper()))
+    return entries
+
+
+def _request_with_retry(session, url, params):
+    """GET mit Retry bei 503 (Rate-Limit/Anti-Scan-Schutz der Portale)."""
+    last_exc = None
+    for attempt in range(MAX_RETRIES):
+        try:
+            resp = session.get(url, params=params, timeout=TIMEOUT)
+            if resp.status_code == 503:
+                time.sleep(RETRY_BACKOFF_SECONDS * (attempt + 1))
+                continue
+            resp.raise_for_status()
+            return resp
+        except requests.exceptions.ConnectionError as e:
+            last_exc = e
+            time.sleep(RETRY_BACKOFF_SECONDS * (attempt + 1))
+        except requests.exceptions.HTTPError as e:
+            raise e
+    if last_exc:
+        raise last_exc
+    raise requests.exceptions.HTTPError(f"503 nach {MAX_RETRIES} Versuchen: {url}")
+
+
+def test_mac(entry: MacEntry) -> dict:
+    """Echter Stalker-Handshake: Token holen, dann Profil + Kanaele abrufen."""
+    result = {**asdict(entry), "working": False, "reason": ""}
+
+    if not entry.portal:
+        result["reason"] = "keine Portal-URL"
+        return result
+
+    session = requests.Session()
+    session.headers.update({
+        "User-Agent": STB_USER_AGENT,
+        "Cookie": f"mac={entry.mac}; stb_lang=en; timezone=Europe/Berlin",
+    })
+
+    try:
+        hs = _request_with_retry(
+            session, f"{entry.portal}/portal.php",
+            {"type": "stb", "action": "handshake", "token": "", "JsHttpRequest": "1-xml"},
+        )
+        token = hs.json().get("js", {}).get("token")
+        if not token:
+            result["reason"] = "kein Token im Handshake"
+            return result
+
+        session.headers.update({"Authorization": f"Bearer {token}"})
+
+        prof = _request_with_retry(
+            session, f"{entry.portal}/portal.php",
+            {"type": "stb", "action": "get_profile", "JsHttpRequest": "1-xml"},
+        )
+        profile = prof.json().get("js", {})
+
+        if not profile or profile.get("block_msg"):
+            result["reason"] = f"Profil blockiert: {profile.get('block_msg', 'kein Profil')}"
+            return result
+
+        # Zweite Pruefung: hat der Account ueberhaupt Kanaele?
+        # (ein gueltiges Profil kann trotzdem ein leeres/abgelaufenes Abo haben)
+        chans = _request_with_retry(
+            session, f"{entry.portal}/portal.php",
+            {"type": "itv", "action": "get_all_channels", "JsHttpRequest": "1-xml"},
+        )
+        channel_data = chans.json().get("js", {}).get("data", [])
+
+        if not channel_data:
+            result["reason"] = "Profil gueltig, aber keine Kanaele (Abo leer/abgelaufen)"
+            return result
+
+        result["working"] = True
+        result["reason"] = f"OK - {len(channel_data)} Kanaele verfuegbar"
+        result["channel_count"] = len(channel_data)
+        return result
+
+    except requests.exceptions.ConnectionError:
+        result["reason"] = "Server nicht erreichbar"
+    except requests.exceptions.Timeout:
+        result["reason"] = "Timeout"
+    except (ValueError, json.JSONDecodeError):
+        result["reason"] = "ungueltige Antwort (kein JSON)"
+    except Exception as e:
+        result["reason"] = f"Fehler: {e}"
+
+    return result
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("input_path", help="Datei ODER Verzeichnis mit Listen (Block- oder Einfach-Format)")
+    ap.add_argument("-o", "--output", default="results", help="Output-Verzeichnis")
+    ap.add_argument("-w", "--workers", type=int, default=5, help="Parallele Tests (niedrig halten wg. Rate-Limits)")
+    ap.add_argument("--limit", type=int, default=0, help="Nur erste N Eintraege testen (0 = alle)")
+    args = ap.parse_args()
+
+    import os
+
+    input_path = args.input_path
+    texts = []
+    if os.path.isdir(input_path):
+        for fname in sorted(os.listdir(input_path)):
+            if fname.endswith(".txt"):
+                with open(os.path.join(input_path, fname), "r", encoding="utf-8") as f:
+                    texts.append(f.read())
+    else:
+        with open(input_path, "r", encoding="utf-8") as f:
+            texts.append(f.read())
+
+    entries = []
+    for text in texts:
+        entries.extend(parse_input(text))
+
+    # Duplikate (gleiche MAC + Portal) entfernen
+    seen = set()
+    unique_entries = []
+    for e in entries:
+        key = (e.mac, e.portal)
+        if key not in seen:
+            seen.add(key)
+            unique_entries.append(e)
+    entries = unique_entries
+
+    if args.limit:
+        entries = entries[: args.limit]
+
+    print(f"Geparst: {len(entries)} eindeutige Eintraege")
+    if not entries:
+        print("Keine Eintraege gefunden - Format pruefen.")
+        os.makedirs(args.output, exist_ok=True)
+        with open(os.path.join(args.output, "working.json"), "w", encoding="utf-8") as f:
+            json.dump([], f)
+        with open(os.path.join(args.output, "working.txt"), "w", encoding="utf-8") as f:
+            f.write("")
+        sys.exit(0)
+
+    results = []
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+        futures = {ex.submit(test_mac, e): e for e in entries}
+        done = 0
+        for fut in as_completed(futures):
+            r = fut.result()
+            results.append(r)
+            done += 1
+            status = "OK" if r["working"] else "---"
+            print(f"[{done}/{len(entries)}] {status:3} {r['mac']} ({r['portal']}) - {r['reason']}")
+
+    working = [r for r in results if r["working"]]
+
+    os.makedirs(args.output, exist_ok=True)
+
+    with open(os.path.join(args.output, "working.json"), "w", encoding="utf-8") as f:
+        json.dump(working, f, indent=2, ensure_ascii=False)
+
+    with open(os.path.join(args.output, "working.txt"), "w", encoding="utf-8") as f:
+        for r in working:
+            f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
+
+    with open(os.path.join(args.output, "all_results.json"), "w", encoding="utf-8") as f:
+        json.dump(results, f, indent=2, ensure_ascii=False)
+
+    with open(os.path.join(args.output, "last_run.json"), "w", encoding="utf-8") as f:
+        import datetime
+        json.dump({
+            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "total_tested": len(entries),
+            "working": len(working),
+        }, f, indent=2)
+
+    print(f"\n=== Ergebnis: {len(working)}/{len(entries)} funktionieren ===")
+    print(f"Gespeichert in: {args.output}/working.json, working.txt, all_results.json")
+
+
+if __name__ == "__main__":
+    main()
