@@ -187,6 +187,14 @@ def test_mac(entry: MacEntry) -> dict:
     return result
 
 
+def redact(entry: dict) -> dict:
+    """Entfernt die 'playlist'-URL (enthaelt Klartext username/password) vor
+    jeder Veroeffentlichung. Oeffentliche Ergebnisse enthalten nur MAC,
+    Portal, Laufzeit und Kanalanzahl - ein Stalker/MAG-Player baut die
+    eigentliche Stream-URL ohnehin selbst per Handshake aus MAC+Portal."""
+    return {k: v for k, v in entry.items() if k != "playlist"}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("input_path", help="Datei ODER Verzeichnis mit Listen (Block- oder Einfach-Format)")
@@ -251,7 +259,10 @@ def main():
     os.makedirs(args.output, exist_ok=True)
 
     # Kumulativer Pool: alle je bestaetigten MACs ueber alle Testlaeufe hinweg
-    # (neuer Upload ergaenzt den Pool, statt alte Ergebnisse zu verwerfen)
+    # (neuer Upload ergaenzt den Pool, statt alte Ergebnisse zu verwerfen).
+    # Wird sofort redaktiert (ohne playlist/Klartext-Zugangsdaten), bevor
+    # irgendetwas davon in eine Datei geschrieben wird, die ins (oeffentliche)
+    # Repo committet wird.
     pool_path = os.path.join(args.output, "pool.json")
     pool = {}
     if os.path.exists(pool_path):
@@ -259,7 +270,7 @@ def main():
             for entry in json.load(f):
                 pool[(entry["mac"], entry["portal"])] = entry
     for entry in working:
-        pool[(entry["mac"], entry["portal"])] = entry
+        pool[(entry["mac"], entry["portal"])] = redact(entry)
     pool_list = list(pool.values())
 
     with open(pool_path, "w", encoding="utf-8") as f:
@@ -269,11 +280,13 @@ def main():
         for r in pool_list:
             f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
 
+    working_public = [redact(r) for r in working]
+
     with open(os.path.join(args.output, "working.json"), "w", encoding="utf-8") as f:
-        json.dump(working, f, indent=2, ensure_ascii=False)
+        json.dump(working_public, f, indent=2, ensure_ascii=False)
 
     with open(os.path.join(args.output, "working.txt"), "w", encoding="utf-8") as f:
-        for r in working:
+        for r in working_public:
             f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
 
     # Zufaellig gemischte Variante fuer Pool-Abruf (statische Seite kann nicht
@@ -293,8 +306,11 @@ def main():
             for r in sample:
                 f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
 
+    # all_results enthaelt auch fehlgeschlagene Eintraege (fuer Debugging) -
+    # ebenfalls redaktiert, da dies unter args.output (= oeffentlich/Pages) liegt.
+    results_public = [redact(r) for r in results]
     with open(os.path.join(args.output, "all_results.json"), "w", encoding="utf-8") as f:
-        json.dump(results, f, indent=2, ensure_ascii=False)
+        json.dump(results_public, f, indent=2, ensure_ascii=False)
 
     with open(os.path.join(args.output, "last_run.json"), "w", encoding="utf-8") as f:
         import datetime
