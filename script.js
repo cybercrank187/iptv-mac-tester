@@ -139,7 +139,7 @@ function renderResults() {
         const item = document.createElement('div');
         item.className = 'result-item';
         const thumb = r.thumbnail
-            ? `<img src="${r.thumbnail}" alt="Sichttest ${r.mac}" class="result-thumb" loading="lazy">`
+            ? `<img src="results/${r.thumbnail}" alt="Sichttest ${r.mac}" class="result-thumb" loading="lazy">`
             : `<span class="result-thumb result-thumb-empty">kein Sichttest</span>`;
         item.innerHTML = `
             ${thumb}
