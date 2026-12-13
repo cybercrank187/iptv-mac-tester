@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 IPTV MAC Tester Pro</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+            <h1>🧪 IPTV MAC Tester Pro</h1>
+            <p>Teste deine MAC-Adressen auf Funktionalität und speichere in deinem Pool</p>
+        </div>
+
+        <!-- TABS -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="tester">🧪 Tester</button>
+            <button class="tab-btn" data-tab="pool">💾 Pool</button>
+            <button class="tab-btn" data-tab="history">📊 Verlauf</button>
+        </div>
+
+        <!-- TAB 1: TESTER -->
+        <div id="tester" class="tab-content active">
+            <!-- Geräte-Typ + Format -->
+            <div class="settings-section">
+                <div class="settings-row">
+                    <div class="form-group">
+                        <label for="deviceType">🤔 Für welches Gerät?</label>
+                        <select id="deviceType">
+                            <option value="mag">🎬 MAG Box</option>
+                            <option value="rpi">🍓 Raspberry Pi</option>
+                            <option value="vbox">📦 VirtualBox</option>
+                            <option value="vmware">📦 VMware</option>
+                            <option value="kodi">📺 Kodi/Android</option>
+                            <option value="minerva">🎯 Minerva</option>
+                            <option value="xtream">📡 Xtream Codes</option>
+                            <option value="custom">⚙️ Custom</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="macFormat">📋 MAC-Format</label>
+                        <select id="macFormat">
+                            <option value="colon">AA:BB:CC:DD:EE:FF (Colon)</option>
+                            <option value="hyphen">AA-BB-CC-DD-EE-FF (Hyphen)</option>
+                            <option value="cisco">AABB.CCDD.EEFF (Cisco)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- URL + MACs Input -->
+            <div class="form-section">
+                <div class="form-group">
+                    <label for="streamUrl">🔗 Stream URL:</label>
+                    <input type="url" id="streamUrl" placeholder="https://example.com/stream.m3u8 (optional - oder erste Zeile der MACs)">
+                </div>
+
+                <div class="form-group">
+                    <label for="macInput">📝 MAC-Adressen (eine pro Zeile)</label>
+                    <div class="input-hint">Format: MAC|LAND|LAUFZEIT|ZUGRIFFE</div>
+                    <div class="input-example">Beispiel:<br>00:1A:79:12:34:56|DE|365|1250<br>00:1A:79:AB:CD:EF|EN|200|500</div>
+                    <textarea id="macInput" rows="12" placeholder="00:1A:79:12:34:56|DE|365|1250&#10;00:1A:79:AB:CD:EF|EN|200|500&#10;..."></textarea>
+                </div>
+            </div>
+
+            <!-- FILTER -->
+            <div class="filter-section">
+                <h3>🔽 Filter vor Test</h3>
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label>🌍 Länder (Mehrfachauswahl)</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" id="filter-de" checked> DE (Deutsch)</label>
+                            <label><input type="checkbox" id="filter-en"> EN (English)</label>
+                            <label><input type="checkbox" id="filter-es"> ES (Español)</label>
+                            <label><input type="checkbox" id="filter-fr"> FR (Français)</label>
+                            <label><input type="checkbox" id="filter-it"> IT (Italiano)</label>
+                            <label><input type="checkbox" id="filter-pt"> PT (Português)</label>
+                            <label><input type="checkbox" id="filter-all-except-de" style="color: #e74c3c; font-weight: 600;">
+                                ❌ Alles AUSSER DE
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>⏱️ Min. Laufzeit: <strong id="runtimeDisplay">0</strong> Tage</label>
+                        <input type="range" id="filterRuntime" min="0" max="365" value="0" class="slider">
+                        <div class="slider-labels">
+                            <span>0 Tage</span>
+                            <span>365 Tage</span>
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>👥 Min. Zugriffe: <strong id="accessDisplay">0</strong></label>
+                        <input type="range" id="filterAccess" min="0" max="10000" step="100" value="0" class="slider">
+                        <div class="slider-labels">
+                            <span>0</span>
+                            <span>10.000</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="filterInfo" class="filter-info"></div>
+            </div>
+
+            <!-- TEST BUTTON -->
+            <button id="testBtn" class="btn-primary">🚀 Teste gefilterte MACs</button>
+
+            <!-- STATUS -->
+            <div id="status" class="status"></div>
+
+            <!-- PLAYER -->
+            <div id="playerSection" class="player-section" style="display:none;">
+                <h2>🎬 Live Stream Test</h2>
+                <div class="player-container">
+                    <video id="videoPlayer" class="video-player" controls>
+                        <source id="videoSource" src="" type="application/x-mpegURL">
+                        Video-Player wird nicht unterstützt.
+                    </video>
+                </div>
+                <div class="player-info">
+                    <p>Teste: <strong id="currentMacTest"></strong></p>
+                    <p>Verbleibende Zeit: <strong id="countdownTest"></strong>s</p>
+                    <button id="stopPlayerBtn" class="btn-secondary">⏹️ Stopp</button>
+                </div>
+            </div>
+
+            <!-- RESULTS -->
+            <div id="results" class="results-section" style="display:none;">
+                <h2>✅ Ergebnisse</h2>
+                <div id="resultsList" class="result-list"></div>
+                <div class="results-actions">
+                    <button id="addToPoolBtn" class="btn-secondary">➕ Zu Pool hinzufügen</button>
+                    <button id="downloadTxtBtn" class="btn-secondary">📥 TXT</button>
+                    <button id="downloadPdfBtn" class="btn-secondary">📥 PDF</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: POOL -->
+        <div id="pool" class="tab-content">
+            <div id="poolLockedSection" class="pool-locked">
+                <div class="locked-banner">
+                    <div style="font-size: 3em; margin-bottom: 20px;">🔒</div>
+                    <h2>Pool ist geschützt</h2>
+                    <p>Admin-Code erforderlich</p>
+                    <button id="unlockPoolBtn" class="btn-primary" style="max-width: 300px;">🔓 Öffnen</button>
+                </div>
+            </div>
+
+            <div id="poolAuthSection" class="pool-section" style="display:none;">
+                <h2>🔐 Pool Admin</h2>
+
+                <div class="pool-stats">
+                    <div class="stat-box">
+                        <div class="stat-number" id="poolCount">0</div>
+                        <div class="stat-label">MACs im Pool</div>
+                    </div>
+                </div>
+
+                <h3>📥 MACs laden (mit Filtern)</h3>
+                <div class="filter-section" style="margin-bottom: 20px;">
+                    <div class="filter-grid">
+                        <div class="filter-group">
+                            <label>🌍 Länder:</label>
+                            <div class="checkbox-group">
+                                <label><input type="checkbox" id="pool-filter-de" checked> DE</label>
+                                <label><input type="checkbox" id="pool-filter-en"> EN</label>
+                                <label><input type="checkbox" id="pool-filter-es"> ES</label>
+                                <label><input type="checkbox" id="pool-filter-fr"> FR</label>
+                            </div>
+                        </div>
+
+                        <div class="filter-group">
+                            <label>⏱️ Min. Laufzeit: <strong id="poolRuntimeDisplay">0</strong>T</label>
+                            <input type="range" id="poolFilterRuntime" min="0" max="365" value="0" class="slider">
+                        </div>
+
+                        <div class="filter-group">
+                            <label>👥 Min. Zugriffe: <strong id="poolAccessDisplay">0</strong></label>
+                            <input type="range" id="poolFilterAccess" min="0" max="10000" step="100" value="0" class="slider">
+                        </div>
+
+                        <div class="filter-group">
+                            <label>📥 Anzahl laden:</label>
+                            <input type="number" id="poolDownloadCount" min="1" max="1000" value="50">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pool-actions">
+                    <button id="downloadPoolBtn" class="btn-secondary">📥 TXT herunterladen</button>
+                    <button id="clearPoolBtn" class="btn-secondary btn-danger">🗑️ Pool leeren</button>
+                    <button id="logoutBtn" class="btn-secondary">🚪 Abmelden</button>
+                </div>
+
+                <h3 style="margin-top: 30px;">📋 Pool-Vorschau</h3>
+                <div id="poolList" class="pool-list"></div>
+            </div>
+        </div>
+
+        <!-- TAB 3: VERLAUF -->
+        <div id="history" class="tab-content">
+            <div class="history-section">
+                <h2>📊 Test-Verlauf</h2>
+
+                <div class="pool-stats">
+                    <div class="stat-box">
+                        <div class="stat-number" id="totalTests">0</div>
+                        <div class="stat-label">Tests</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="totalWorking">0</div>
+                        <div class="stat-label">Funktioniert</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="successRate">0%</div>
+                        <div class="stat-label">Quote</div>
+                    </div>
+                </div>
+
+                <div id="historyList" class="history-list"></div>
+
+                <div class="history-actions" style="margin-top: 20px;">
+                    <button id="downloadHistoryBtn" class="btn-secondary">📥 CSV herunterladen</button>
+                    <button id="clearHistoryBtn" class="btn-secondary btn-danger">🗑️ Löschen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
