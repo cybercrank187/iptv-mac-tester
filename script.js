@@ -2,7 +2,7 @@
 const ADMIN_CODE = '00001212';
 const ADMIN_AUTH_KEY = 'admin_auth';
 const DARK_MODE_KEY = 'dark_mode';
-const RESULTS_URL = 'results/working.json';
+const RESULTS_URL = 'results/pool.json';
 const LAST_RUN_URL = 'results/last_run.json';
 
 // ===== DOM =====
@@ -109,7 +109,6 @@ async function loadResults() {
         statDate.textContent = lastRun && lastRun.timestamp
             ? new Date(lastRun.timestamp).toLocaleString('de-DE')
             : 'noch kein Lauf';
-
         renderResults();
     } catch (err) {
         resultsList.innerHTML = `<div class="result-empty">❌ Fehler beim Laden: ${err.message}</div>`;

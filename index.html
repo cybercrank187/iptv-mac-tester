@@ -104,6 +104,17 @@
         <button id="downloadPoolBtn" class="btn-secondary">📥 TXT herunterladen</button>
         <button id="logoutBtn" class="btn-secondary">🚪 Abmelden</button>
       </div>
+
+      <h3 style="margin-top:30px;">🔗 Endpunkte für deinen Player</h3>
+      <p class="step">Direkt per HTTP-GET abrufbar, kein Login nötig &mdash; für die Einbindung in Kodi-Addon/Player:</p>
+      <div class="input-example">
+GET /results/pool.json           &larr; alle je bestätigten MACs (kumulativ)<br>
+GET /results/working.json        &larr; nur der letzte Testlauf<br>
+GET /results/working_shuffled.json &larr; ganzer Pool, zufällig gemischt<br>
+GET /results/working_sample_10.json  &larr; 10 zufällige MACs<br>
+GET /results/working_sample_50.json  &larr; 50 zufällige MACs<br>
+GET /results/working_sample_100.json &larr; 100 zufällige MACs
+      </div>
     </div>
   </div>
 

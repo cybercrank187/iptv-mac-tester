@@ -23,6 +23,7 @@ import re
 import sys
 import json
 import time
+import random
 import argparse
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
@@ -249,6 +250,25 @@ def main():
 
     os.makedirs(args.output, exist_ok=True)
 
+    # Kumulativer Pool: alle je bestaetigten MACs ueber alle Testlaeufe hinweg
+    # (neuer Upload ergaenzt den Pool, statt alte Ergebnisse zu verwerfen)
+    pool_path = os.path.join(args.output, "pool.json")
+    pool = {}
+    if os.path.exists(pool_path):
+        with open(pool_path, "r", encoding="utf-8") as f:
+            for entry in json.load(f):
+                pool[(entry["mac"], entry["portal"])] = entry
+    for entry in working:
+        pool[(entry["mac"], entry["portal"])] = entry
+    pool_list = list(pool.values())
+
+    with open(pool_path, "w", encoding="utf-8") as f:
+        json.dump(pool_list, f, indent=2, ensure_ascii=False)
+
+    with open(os.path.join(args.output, "pool.txt"), "w", encoding="utf-8") as f:
+        for r in pool_list:
+            f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
+
     with open(os.path.join(args.output, "working.json"), "w", encoding="utf-8") as f:
         json.dump(working, f, indent=2, ensure_ascii=False)
 
@@ -256,19 +276,38 @@ def main():
         for r in working:
             f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
 
+    # Zufaellig gemischte Variante fuer Pool-Abruf (statische Seite kann nicht
+    # pro Request zufaellig liefern, daher bei jedem Testlauf neu gemischt).
+    # Basiert auf dem GESAMTEN Pool, nicht nur dem letzten Testlauf.
+    shuffled = pool_list.copy()
+    random.shuffle(shuffled)
+
+    with open(os.path.join(args.output, "working_shuffled.json"), "w", encoding="utf-8") as f:
+        json.dump(shuffled, f, indent=2, ensure_ascii=False)
+
+    for n in (10, 50, 100):
+        sample = shuffled[:n]
+        with open(os.path.join(args.output, f"working_sample_{n}.json"), "w", encoding="utf-8") as f:
+            json.dump(sample, f, indent=2, ensure_ascii=False)
+        with open(os.path.join(args.output, f"working_sample_{n}.txt"), "w", encoding="utf-8") as f:
+            for r in sample:
+                f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
+
     with open(os.path.join(args.output, "all_results.json"), "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2, ensure_ascii=False)
 
     with open(os.path.join(args.output, "last_run.json"), "w", encoding="utf-8") as f:
         import datetime
         json.dump({
-            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "total_tested": len(entries),
             "working": len(working),
+            "pool_total": len(pool_list),
         }, f, indent=2)
 
-    print(f"\n=== Ergebnis: {len(working)}/{len(entries)} funktionieren ===")
-    print(f"Gespeichert in: {args.output}/working.json, working.txt, all_results.json")
+    print(f"\n=== Dieser Lauf: {len(working)}/{len(entries)} funktionieren ===")
+    print(f"=== Gesamter Pool: {len(pool_list)} bestaetigte MACs ===")
+    print(f"Gespeichert in: {args.output}/pool.json, working.json, working_shuffled.json, working_sample_{{10,50,100}}.json")
 
 
 if __name__ == "__main__":
