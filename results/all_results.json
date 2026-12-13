@@ -9,6 +9,13 @@
     "thumbnail": "thumbnails/a11f23e5ee310241.jpg"
   },
   {
+    "portal": "http://e6erkewmi.3040506d.xyz:8080",
+    "mac": "00:1A:79:B0:39:80",
+    "runtime_days": 202,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
     "mac": "00:1A:79:B0:8F:DA",
     "runtime_days": 212,
@@ -23,12 +30,5 @@
     "working": true,
     "reason": "OK - 17213 Kanaele verfuegbar",
     "channel_count": 17213
-  },
-  {
-    "portal": "http://e6erkewmi.3040506d.xyz:8080",
-    "mac": "00:1A:79:B0:39:80",
-    "runtime_days": 202,
-    "working": false,
-    "reason": "Server nicht erreichbar"
   }
 ]
