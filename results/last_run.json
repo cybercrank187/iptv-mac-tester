@@ -1,1 +1,5 @@
-{"timestamp": null, "total_tested": 0, "working": 0}
+{
+  "timestamp": "2026-12-13T12:22:38.524944Z",
+  "total_tested": 4,
+  "working": 3
+}

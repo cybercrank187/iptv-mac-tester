@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B0:8F:DA",
+    "runtime_days": 212,
+    "playlist": "http://dsaiiiilllliillsad.cdnip.online:8080/get.php?username=BrunoPaiva&password=bbF55a4vSo&type=m3u_plus&output=m3u8",
+    "working": true,
+    "reason": "OK - 12130 Kanaele verfuegbar",
+    "channel_count": 12130
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B0:1E:3D",
+    "runtime_days": 102,
+    "playlist": "http://dsaiiiilllliillsad.cdnip.online:8080/get.php?username=qsdW2eovBQ&password=Pcrb36VtnY&type=m3u_plus&output=m3u8",
+    "working": true,
+    "reason": "OK - 17213 Kanaele verfuegbar",
+    "channel_count": 17213
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B1:F5:FE",
+    "runtime_days": 323,
+    "playlist": "http://dsaiiiilllliillsad.cdnip.online:8080/get.php?username=iSbuK1iBTa&password=L2O6bS5aTJ&type=m3u_plus&output=m3u8",
+    "working": true,
+    "reason": "OK - 17214 Kanaele verfuegbar",
+    "channel_count": 17214
+  }
+]
