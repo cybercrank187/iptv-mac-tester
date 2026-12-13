@@ -138,7 +138,11 @@ function renderResults() {
     filtered.forEach(r => {
         const item = document.createElement('div');
         item.className = 'result-item';
+        const thumb = r.thumbnail
+            ? `<img src="${r.thumbnail}" alt="Sichttest ${r.mac}" class="result-thumb" loading="lazy">`
+            : `<span class="result-thumb result-thumb-empty">kein Sichttest</span>`;
         item.innerHTML = `
+            ${thumb}
             <span class="result-mac">${r.mac}</span>
             <span class="result-meta">${r.portal || ''} · ${r.runtime_days || 0} Tage · ${r.channel_count || 0} Kanäle</span>
             <span class="result-status">✅ OK</span>

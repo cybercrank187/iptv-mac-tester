@@ -22,7 +22,10 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: pip install requests
+        run: |
+          pip install requests
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
 
       - name: Run MAC tests
         run: python scripts/test_macs.py incoming -o results -w 5

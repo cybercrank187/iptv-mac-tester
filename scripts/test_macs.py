@@ -21,9 +21,12 @@ nur Eintraege, bei denen das Portal ein gueltiges Profil fuer die MAC liefert.
 
 import re
 import sys
+import os
 import json
 import time
 import random
+import hashlib
+import subprocess
 import argparse
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
@@ -38,6 +41,7 @@ STB_USER_AGENT = (
 TIMEOUT = 10
 MAX_RETRIES = 3
 RETRY_BACKOFF_SECONDS = 2
+THUMBNAIL_TIMEOUT_SECONDS = 20
 
 
 @dataclass
@@ -122,7 +126,49 @@ def _request_with_retry(session, url, params):
     raise requests.exceptions.HTTPError(f"503 nach {MAX_RETRIES} Versuchen: {url}")
 
 
-def test_mac(entry: MacEntry) -> dict:
+def capture_thumbnail(session, portal: str, mac: str, channel_cmd: str, thumb_dir: str) -> str | None:
+    """Loest die echte Stream-URL per create_link auf und zieht mit ffmpeg
+    ein einzelnes Frame als JPEG - der eigentliche 'Sichttest': ein echtes
+    Standbild vom tatsaechlichen Stream zum Testzeitpunkt, statt eines
+    Live-Videos (das im Browser wegen Mixed-Content nicht gehen wuerde,
+    ein von der eigenen HTTPS-Seite ausgeliefertes Bild aber problemlos)."""
+    try:
+        link_resp = _request_with_retry(
+            session, f"{portal}/portal.php",
+            {"type": "itv", "action": "create_link", "cmd": channel_cmd, "JsHttpRequest": "1-xml"},
+        )
+        stream_cmd = link_resp.json().get("js", {}).get("cmd", "")
+        stream_url = stream_cmd[len("ffmpeg "):] if stream_cmd.startswith("ffmpeg ") else stream_cmd
+        if not stream_url.startswith(("http://", "https://")):
+            return None
+
+        filename = hashlib.sha256(mac.encode()).hexdigest()[:16] + ".jpg"
+        out_path = os.path.join(thumb_dir, filename)
+
+        cookie_header = f"Cookie: mac={mac}; stb_lang=en; timezone=Europe/Berlin\r\n"
+        cmd = [
+            "ffmpeg", "-y",
+            "-user_agent", STB_USER_AGENT,
+            "-headers", cookie_header,
+            "-rw_timeout", "10000000",
+            "-i", stream_url,
+            "-frames:v", "1",
+            "-q:v", "4",
+            out_path,
+        ]
+        proc = subprocess.run(
+            cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            timeout=THUMBNAIL_TIMEOUT_SECONDS,
+        )
+        if proc.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 0:
+            return f"thumbnails/{filename}"
+        return None
+
+    except (subprocess.TimeoutExpired, requests.RequestException, ValueError, json.JSONDecodeError, OSError):
+        return None
+
+
+def test_mac(entry: MacEntry, thumb_dir: str | None = None) -> dict:
     """Echter Stalker-Handshake: Token holen, dann Profil + Kanaele abrufen."""
     result = {**asdict(entry), "working": False, "reason": ""}
 
@@ -173,6 +219,14 @@ def test_mac(entry: MacEntry) -> dict:
         result["working"] = True
         result["reason"] = f"OK - {len(channel_data)} Kanaele verfuegbar"
         result["channel_count"] = len(channel_data)
+
+        if thumb_dir:
+            first_cmd = channel_data[0].get("cmd", "")
+            if first_cmd:
+                thumbnail = capture_thumbnail(session, entry.portal, entry.mac, first_cmd, thumb_dir)
+                if thumbnail:
+                    result["thumbnail"] = thumbnail
+
         return result
 
     except requests.exceptions.ConnectionError:
@@ -197,28 +251,48 @@ def redact(entry: dict) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("input_path", help="Datei ODER Verzeichnis mit Listen (Block- oder Einfach-Format)")
+    ap.add_argument("input_path", nargs="?", default=None,
+                     help="Datei ODER Verzeichnis mit Listen (Block- oder Einfach-Format). "
+                          "Bei --recheck-pool nicht noetig.")
     ap.add_argument("-o", "--output", default="results", help="Output-Verzeichnis")
     ap.add_argument("-w", "--workers", type=int, default=5, help="Parallele Tests (niedrig halten wg. Rate-Limits)")
     ap.add_argument("--limit", type=int, default=0, help="Nur erste N Eintraege testen (0 = alle)")
+    ap.add_argument("--recheck-pool", action="store_true",
+                     help="Statt neuer Liste: alle vorhandenen Pool-Eintraege erneut testen "
+                          "und nicht mehr funktionierende sofort aus dem Pool entfernen.")
     args = ap.parse_args()
 
-    import os
+    recheck_mode = args.recheck_pool
+    pool_path = os.path.join(args.output, "pool.json")
 
-    input_path = args.input_path
-    texts = []
-    if os.path.isdir(input_path):
-        for fname in sorted(os.listdir(input_path)):
-            if fname.endswith(".txt"):
-                with open(os.path.join(input_path, fname), "r", encoding="utf-8") as f:
-                    texts.append(f.read())
+    if recheck_mode:
+        entries = []
+        if os.path.exists(pool_path):
+            with open(pool_path, "r", encoding="utf-8") as f:
+                for stored in json.load(f):
+                    entries.append(MacEntry(
+                        portal=stored["portal"],
+                        mac=stored["mac"],
+                        runtime_days=stored.get("runtime_days", 0),
+                    ))
     else:
-        with open(input_path, "r", encoding="utf-8") as f:
-            texts.append(f.read())
+        input_path = args.input_path
+        if not input_path:
+            print("Fehler: input_path erforderlich (ausser bei --recheck-pool).")
+            sys.exit(1)
+        texts = []
+        if os.path.isdir(input_path):
+            for fname in sorted(os.listdir(input_path)):
+                if fname.endswith(".txt"):
+                    with open(os.path.join(input_path, fname), "r", encoding="utf-8") as f:
+                        texts.append(f.read())
+        else:
+            with open(input_path, "r", encoding="utf-8") as f:
+                texts.append(f.read())
 
-    entries = []
-    for text in texts:
-        entries.extend(parse_input(text))
+        entries = []
+        for text in texts:
+            entries.extend(parse_input(text))
 
     # Duplikate (gleiche MAC + Portal) entfernen
     seen = set()
@@ -233,8 +307,11 @@ def main():
     if args.limit:
         entries = entries[: args.limit]
 
-    print(f"Geparst: {len(entries)} eindeutige Eintraege")
+    print(f"Geparst: {len(entries)} eindeutige Eintraege" + (" (Recheck-Modus)" if recheck_mode else ""))
     if not entries:
+        if recheck_mode:
+            print("Pool ist leer - nichts zu pruefen.")
+            sys.exit(0)
         print("Keine Eintraege gefunden - Format pruefen.")
         os.makedirs(args.output, exist_ok=True)
         with open(os.path.join(args.output, "working.json"), "w", encoding="utf-8") as f:
@@ -244,8 +321,10 @@ def main():
         sys.exit(0)
 
     results = []
+    thumb_dir = os.path.join(args.output, "thumbnails")
+    os.makedirs(thumb_dir, exist_ok=True)
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
-        futures = {ex.submit(test_mac, e): e for e in entries}
+        futures = {ex.submit(test_mac, e, thumb_dir): e for e in entries}
         done = 0
         for fut in as_completed(futures):
             r = fut.result()
@@ -258,20 +337,26 @@ def main():
 
     os.makedirs(args.output, exist_ok=True)
 
-    # Kumulativer Pool: alle je bestaetigten MACs ueber alle Testlaeufe hinweg
-    # (neuer Upload ergaenzt den Pool, statt alte Ergebnisse zu verwerfen).
-    # Wird sofort redaktiert (ohne playlist/Klartext-Zugangsdaten), bevor
-    # irgendetwas davon in eine Datei geschrieben wird, die ins (oeffentliche)
-    # Repo committet wird.
-    pool_path = os.path.join(args.output, "pool.json")
-    pool = {}
-    if os.path.exists(pool_path):
-        with open(pool_path, "r", encoding="utf-8") as f:
-            for entry in json.load(f):
-                pool[(entry["mac"], entry["portal"])] = entry
-    for entry in working:
-        pool[(entry["mac"], entry["portal"])] = redact(entry)
-    pool_list = list(pool.values())
+    if recheck_mode:
+        # Recheck: der Pool wird ERSETZT, nicht ergaenzt. Jeder Eintrag, der
+        # diesmal nicht mehr funktioniert, fliegt sofort raus.
+        removed = len(entries) - len(working)
+        print(f"Recheck: {removed} MACs funktionieren nicht mehr und werden aus dem Pool entfernt.")
+        pool_list = [redact(r) for r in working]
+    else:
+        # Kumulativer Pool: alle je bestaetigten MACs ueber alle Testlaeufe hinweg
+        # (neuer Upload ergaenzt den Pool, statt alte Ergebnisse zu verwerfen).
+        # Wird sofort redaktiert (ohne playlist/Klartext-Zugangsdaten), bevor
+        # irgendetwas davon in eine Datei geschrieben wird, die ins (oeffentliche)
+        # Repo committet wird.
+        pool = {}
+        if os.path.exists(pool_path):
+            with open(pool_path, "r", encoding="utf-8") as f:
+                for entry in json.load(f):
+                    pool[(entry["mac"], entry["portal"])] = entry
+        for entry in working:
+            pool[(entry["mac"], entry["portal"])] = redact(entry)
+        pool_list = list(pool.values())
 
     with open(pool_path, "w", encoding="utf-8") as f:
         json.dump(pool_list, f, indent=2, ensure_ascii=False)

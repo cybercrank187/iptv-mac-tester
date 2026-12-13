@@ -1,0 +1,38 @@
+name: Recheck MAC Pool
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  recheck-pool:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install requests
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
+
+      - name: Recheck pool and prune dead MACs
+        run: python scripts/test_macs.py --recheck-pool -o results -w 3
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add results/
+          git diff --staged --quiet || git commit -m "Pool-Recheck $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push
