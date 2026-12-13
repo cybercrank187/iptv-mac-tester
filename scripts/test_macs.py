@@ -247,7 +247,7 @@ def test_mac(entry: MacEntry, thumb_dir: str | None = None) -> dict:
         if thumb_dir:
             # Index 0 ist bei vielen Portalen ein Marken-Intro/Bumper-Video,
             # kein echter Sender - daher mehrere Kandidaten probieren.
-            for channel in channel_data[:6]:
+            for channel in channel_data[:15]:
                 cmd = channel.get("cmd", "")
                 if not cmd:
                     continue
