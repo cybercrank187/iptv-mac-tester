@@ -145,11 +145,24 @@ def capture_thumbnail(session, portal: str, mac: str, channel_cmd: str, thumb_di
         filename = hashlib.sha256(mac.encode()).hexdigest()[:16] + ".jpg"
         out_path = os.path.join(thumb_dir, filename)
 
-        cookie_header = f"Cookie: mac={mac}; stb_lang=en; timezone=Europe/Berlin\r\n"
+        # Viele Stalker-Portale haben Hotlink-Schutz auf dem eigentlichen
+        # Medien-Request: ohne passenden Referer/Authorization liefert die
+        # CDN ein Platzhalterbild mit HTTP 200 statt echtem Content. Daher
+        # dieselben Session-Header (Cookie + Bearer-Token) wie bei der
+        # API plus Referer auf das Portal mitschicken.
+        auth = session.headers.get("Authorization", "")
+        headers_lines = [
+            f"Cookie: mac={mac}; stb_lang=en; timezone=Europe/Berlin",
+            f"Referer: {portal}/c/",
+        ]
+        if auth:
+            headers_lines.append(f"Authorization: {auth}")
+        headers_blob = "\r\n".join(headers_lines) + "\r\n"
+
         cmd = [
             "ffmpeg", "-y",
             "-user_agent", STB_USER_AGENT,
-            "-headers", cookie_header,
+            "-headers", headers_blob,
             "-rw_timeout", "10000000",
             "-i", stream_url,
             "-ss", "3",
@@ -161,12 +174,13 @@ def capture_thumbnail(session, portal: str, mac: str, channel_cmd: str, thumb_di
             cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
             timeout=THUMBNAIL_TIMEOUT_SECONDS,
         )
-        if proc.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 0:
-            return f"thumbnails/{filename}"
+        out_size = os.path.getsize(out_path) if os.path.exists(out_path) else 0
+        stderr_tail = proc.stderr.decode("utf-8", errors="replace")[-400:] if proc.stderr else ""
+        print(f"    [thumbnail] {mac}: stream_url={stream_url!r} ffmpeg_rc={proc.returncode} "
+              f"out_size={out_size} stderr_tail={stderr_tail!r}")
 
-        stderr_tail = proc.stderr.decode("utf-8", errors="replace")[-600:] if proc.stderr else ""
-        print(f"    [thumbnail] {mac}: create_link.cmd={stream_cmd!r} "
-              f"ffmpeg_rc={proc.returncode} stderr_tail={stderr_tail!r}")
+        if proc.returncode == 0 and out_size > 0:
+            return f"thumbnails/{filename}"
         return None
 
     except (subprocess.TimeoutExpired, requests.RequestException, ValueError, json.JSONDecodeError, OSError) as e:
