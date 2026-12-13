@@ -5,7 +5,8 @@
     "runtime_days": 212,
     "working": true,
     "reason": "OK - 12130 Kanaele verfuegbar",
-    "channel_count": 12130
+    "channel_count": 12130,
+    "thumbnail": "thumbnails/fc0cb634cf0240d6.jpg"
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -13,7 +14,8 @@
     "runtime_days": 102,
     "working": true,
     "reason": "OK - 17213 Kanaele verfuegbar",
-    "channel_count": 17213
+    "channel_count": 17213,
+    "thumbnail": "thumbnails/a18dbe806978d70e.jpg"
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -21,7 +23,8 @@
     "runtime_days": 323,
     "working": true,
     "reason": "OK - 17214 Kanaele verfuegbar",
-    "channel_count": 17214
+    "channel_count": 17214,
+    "thumbnail": "thumbnails/a11f23e5ee310241.jpg"
   },
   {
     "portal": "http://e6erkewmi.3040506d.xyz:8080",
