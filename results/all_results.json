@@ -1,35 +1,11 @@
 [
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:B0:AE:59",
-    "runtime_days": 2,
-    "working": true,
-    "reason": "OK - 4996 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 4996,
-    "thumbnail": "thumbnails/5fc8ec5d34812eaf.jpg"
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:B2:B9:EE",
-    "runtime_days": 78,
-    "working": false,
-    "reason": "ungueltige Antwort (kein JSON)"
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
     "mac": "00:1A:79:B2:56:30",
     "runtime_days": 3,
     "working": false,
     "reason": "Kanalliste vorhanden (7265), aber kein Kanal tatsaechlich abspielbar",
     "channel_count": 7265
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:B1:F1:15",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Kanalliste vorhanden (8142), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 8142
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -49,6 +25,54 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B1:F1:15",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Kanalliste vorhanden (8142), aber kein Kanal tatsaechlich abspielbar",
+    "channel_count": 8142
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B2:B9:EE",
+    "runtime_days": 78,
+    "working": false,
+    "reason": "ungueltige Antwort (kein JSON)"
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B0:AE:59",
+    "runtime_days": 2,
+    "working": true,
+    "reason": "OK - 4996 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 4996,
+    "thumbnail": "thumbnails/5fc8ec5d34812eaf.jpg"
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:49:5D",
+    "runtime_days": 30,
+    "working": false,
+    "reason": "Kanalliste vorhanden (8302), aber kein Kanal tatsaechlich abspielbar",
+    "channel_count": 8302
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BB:4E:B0",
+    "runtime_days": 1,
+    "working": false,
+    "reason": "Kanalliste vorhanden (16664), aber kein Kanal tatsaechlich abspielbar",
+    "channel_count": 16664
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:4D:11",
+    "runtime_days": 6,
+    "working": false,
+    "reason": "Kanalliste vorhanden (13828), aber kein Kanal tatsaechlich abspielbar",
+    "channel_count": 13828
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
     "mac": "00:1A:79:BD:51:C7",
     "runtime_days": 57,
     "working": true,
@@ -58,11 +82,10 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BB:4E:B0",
-    "runtime_days": 1,
+    "mac": "00:1A:79:BD:4F:96",
+    "runtime_days": 27,
     "working": false,
-    "reason": "Kanalliste vorhanden (16664), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 16664
+    "reason": "ungueltige Antwort (kein JSON)"
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -75,10 +98,19 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:4F:96",
-    "runtime_days": 27,
+    "mac": "00:1A:79:BD:5C:AB",
+    "runtime_days": 4,
     "working": false,
-    "reason": "ungueltige Antwort (kein JSON)"
+    "reason": "Kanalliste vorhanden (904), aber kein Kanal tatsaechlich abspielbar",
+    "channel_count": 904
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:66:3B",
+    "runtime_days": 6,
+    "working": false,
+    "reason": "Kanalliste vorhanden (1270), aber kein Kanal tatsaechlich abspielbar",
+    "channel_count": 1270
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -91,19 +123,12 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:49:5D",
-    "runtime_days": 30,
-    "working": false,
-    "reason": "Kanalliste vorhanden (8302), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 8302
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:4D:11",
-    "runtime_days": 6,
-    "working": false,
-    "reason": "Kanalliste vorhanden (13828), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 13828
+    "mac": "00:1A:79:BD:49:7F",
+    "runtime_days": 17,
+    "working": true,
+    "reason": "OK - 904 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 904,
+    "thumbnail": "thumbnails/cc412ed821462d06.jpg"
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -116,37 +141,11 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:49:7F",
-    "runtime_days": 17,
-    "working": true,
-    "reason": "OK - 904 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 904,
-    "thumbnail": "thumbnails/cc412ed821462d06.jpg"
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:5C:AB",
-    "runtime_days": 4,
-    "working": false,
-    "reason": "Kanalliste vorhanden (904), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 904
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BE:94:D0",
+    "mac": "00:1A:79:BD:5E:54",
     "runtime_days": 3,
-    "working": true,
-    "reason": "OK - 2263 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 2263,
-    "thumbnail": "thumbnails/e8084b44b2df816f.jpg"
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:66:3B",
-    "runtime_days": 6,
     "working": false,
-    "reason": "Kanalliste vorhanden (1270), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 1270
+    "reason": "Kanalliste vorhanden (3833), aber kein Kanal tatsaechlich abspielbar",
+    "channel_count": 3833
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -159,23 +158,25 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:5E:54",
-    "runtime_days": 3,
-    "working": false,
-    "reason": "Kanalliste vorhanden (3833), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 3833
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BF:9C:28",
-    "runtime_days": 33,
-    "working": false,
-    "reason": "ungueltige Antwort (kein JSON)"
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
     "mac": "00:1A:79:BE:89:54",
     "runtime_days": 4,
+    "working": false,
+    "reason": "Kanalliste vorhanden (17214), aber kein Kanal tatsaechlich abspielbar",
+    "channel_count": 17214
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BE:94:D0",
+    "runtime_days": 3,
+    "working": true,
+    "reason": "OK - 2263 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 2263,
+    "thumbnail": "thumbnails/e8084b44b2df816f.jpg"
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BE:87:EB",
+    "runtime_days": 21,
     "working": false,
     "reason": "Kanalliste vorhanden (17214), aber kein Kanal tatsaechlich abspielbar",
     "channel_count": 17214
@@ -190,11 +191,10 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BE:87:EB",
-    "runtime_days": 21,
+    "mac": "00:1A:79:BF:9C:28",
+    "runtime_days": 33,
     "working": false,
-    "reason": "Kanalliste vorhanden (17214), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 17214
+    "reason": "ungueltige Antwort (kein JSON)"
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -214,12 +214,11 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BF:E0:05",
-    "runtime_days": 35,
-    "working": true,
-    "reason": "OK - 17187 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 17187,
-    "thumbnail": "thumbnails/51e167c49c2ef01f.jpg"
+    "mac": "00:1A:79:BF:FB:5F",
+    "runtime_days": 96,
+    "working": false,
+    "reason": "Kanalliste vorhanden (2320), aber kein Kanal tatsaechlich abspielbar",
+    "channel_count": 2320
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -232,18 +231,12 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BF:FB:5F",
-    "runtime_days": 96,
-    "working": false,
-    "reason": "Kanalliste vorhanden (2320), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 2320
-  },
-  {
-    "portal": "http://5050mnkz5.3040506d.xyz:8080",
-    "mac": "00:1A:79:B1:08:54",
-    "runtime_days": 19,
-    "working": false,
-    "reason": "Server nicht erreichbar"
+    "mac": "00:1A:79:BF:E0:05",
+    "runtime_days": 35,
+    "working": true,
+    "reason": "OK - 17187 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 17187,
+    "thumbnail": "thumbnails/51e167c49c2ef01f.jpg"
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -252,13 +245,6 @@
     "working": false,
     "reason": "Kanalliste vorhanden (17213), aber kein Kanal tatsaechlich abspielbar",
     "channel_count": 17213
-  },
-  {
-    "portal": "http://5050mnkz5.3040506d.xyz:8080",
-    "mac": "00:1A:79:B1:57:88",
-    "runtime_days": 7,
-    "working": false,
-    "reason": "Server nicht erreichbar"
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -276,6 +262,20 @@
     "reason": "OK - 17214 Kanaele, Stream bestaetigt abspielbar",
     "channel_count": 17214,
     "thumbnail": "thumbnails/a11f23e5ee310241.jpg"
+  },
+  {
+    "portal": "http://5050mnkz5.3040506d.xyz:8080",
+    "mac": "00:1A:79:B1:08:54",
+    "runtime_days": 19,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://5050mnkz5.3040506d.xyz:8080",
+    "mac": "00:1A:79:B1:57:88",
+    "runtime_days": 7,
+    "working": false,
+    "reason": "Server nicht erreichbar"
   },
   {
     "portal": "http://e6erkewmi.3040506d.xyz:8080",
