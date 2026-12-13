@@ -240,22 +240,31 @@ def test_mac(entry: MacEntry, thumb_dir: str | None = None) -> dict:
             result["reason"] = "Profil gueltig, aber keine Kanaele (Abo leer/abgelaufen)"
             return result
 
-        result["working"] = True
-        result["reason"] = f"OK - {len(channel_data)} Kanaele verfuegbar"
         result["channel_count"] = len(channel_data)
 
-        if thumb_dir:
-            # Index 0 ist bei vielen Portalen ein Marken-Intro/Bumper-Video,
-            # kein echter Sender - daher mehrere Kandidaten probieren.
-            for channel in channel_data[:15]:
-                cmd = channel.get("cmd", "")
-                if not cmd:
-                    continue
-                thumbnail = capture_thumbnail(session, entry.portal, entry.mac, cmd, thumb_dir)
-                if thumbnail:
-                    result["thumbnail"] = thumbnail
-                    break
+        if not thumb_dir:
+            # Fallback ohne ffmpeg verfuegbar: Kanalliste ist das einzige Kriterium.
+            result["working"] = True
+            result["reason"] = f"OK - {len(channel_data)} Kanaele verfuegbar"
+            return result
 
+        # Dritte, strengste Pruefung: mindestens EIN Kanal muss wirklich
+        # abspielbar sein (echter Bildbeweis). Manche Accounts zeigen eine
+        # volle Kanalliste, liefern aber auf keinem Kanal echten Stream-Zugriff
+        # (401 bei create_link/CDN) - das zaehlt NICHT als funktionierend.
+        # Index 0 ist zudem bei vielen Portalen ein Marken-Intro/Bumper-Video.
+        for channel in channel_data[:15]:
+            cmd = channel.get("cmd", "")
+            if not cmd:
+                continue
+            thumbnail = capture_thumbnail(session, entry.portal, entry.mac, cmd, thumb_dir)
+            if thumbnail:
+                result["thumbnail"] = thumbnail
+                result["working"] = True
+                result["reason"] = f"OK - {len(channel_data)} Kanaele, Stream bestaetigt abspielbar"
+                return result
+
+        result["reason"] = f"Kanalliste vorhanden ({len(channel_data)}), aber kein Kanal tatsaechlich abspielbar"
         return result
 
     except requests.exceptions.ConnectionError:
