@@ -1,0 +1,32 @@
+Portal: http://dsaiiiilllliillsad.cdnip.online
+Port: 8080
+MAC: 00:1A:79:B0:1E:3D
+Laufzeit: March 24, 2027, 1:27 pm 102 Tage
+Playlist: http://dsaiiiilllliillsad.cdnip.online:8080/get.php?username=qsdW2eovBQ&password=Pcrb36VtnY&type=m3u_plus&output=m3u8
+Panel: http://owliptv.gentv.to:8080/c/
+Real: http://dsaiiiilllliillsad.cdnip.online:8080/c/
+----------------------------------------
+Portal: http://dsaiiiilllliillsad.cdnip.online
+Port: 8080
+MAC: 00:1A:79:B0:8F:DA
+Laufzeit: July 12, 2027, 12:00 pm 212 Tage
+Playlist: http://dsaiiiilllliillsad.cdnip.online:8080/get.php?username=BrunoPaiva&password=bbF55a4vSo&type=m3u_plus&output=m3u8
+Panel: http://rdns.live:8080/c/
+Real: http://dsaiiiilllliillsad.cdnip.online:8080/c/
+----------------------------------------
+Portal: http://e6erkewmi.3040506d.xyz
+Port: 8080
+MAC: 00:1A:79:B0:39:80
+Laufzeit: July 2, 2027, 12:33 am 202 Tage
+Playlist: http://e6erkewmi.3040506d.xyz:8080/get.php?username=zyqFpGuZfL&password=c1r8unmHGF&type=m3u_plus&output=m3u8
+Panel: http://otn20.com:8080/c/
+Real: http://e6erkewmi.3040506d.xyz:8080/c/
+----------------------------------------
+Portal: http://dsaiiiilllliillsad.cdnip.online
+Port: 8080
+MAC: 00:1A:79:B1:F5:FE
+Laufzeit: October 31, 2027, 4:27 pm 323 Tage
+Playlist: http://dsaiiiilllliillsad.cdnip.online:8080/get.php?username=iSbuK1iBTa&password=L2O6bS5aTJ&type=m3u_plus&output=m3u8
+Panel: http://fastrunner.live:8080/c/
+Real: http://dsaiiiilllliillsad.cdnip.online:8080/c/
+----------------------------------------
