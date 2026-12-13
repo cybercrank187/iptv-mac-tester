@@ -253,8 +253,12 @@ def test_mac(entry: MacEntry, thumb_dir: str | None = None) -> dict:
         # volle Kanalliste, liefern aber auf keinem Kanal echten Stream-Zugriff
         # (401 bei create_link/CDN) - das zaehlt NICHT als funktionierend.
         # Index 0 ist zudem bei vielen Portalen ein Marken-Intro/Bumper-Video.
-        for channel in channel_data[:15]:
-            cmd = channel.get("cmd", "")
+        # Nur 3 Versuche, aber gestreut (Anfang/Mitte/Ende der Liste) statt
+        # nacheinander - bessere Trefferchance ohne mehr Last pro MAC.
+        n = len(channel_data)
+        candidate_indices = sorted({1, n // 2, n - 1} & set(range(n))) or [0]
+        for idx in candidate_indices:
+            cmd = channel_data[idx].get("cmd", "")
             if not cmd:
                 continue
             thumbnail = capture_thumbnail(session, entry.portal, entry.mac, cmd, thumb_dir)
