@@ -42,6 +42,20 @@ TIMEOUT = 10
 MAX_RETRIES = 3
 RETRY_BACKOFF_SECONDS = 2
 THUMBNAIL_TIMEOUT_SECONDS = 20
+NORMAL_CANDIDATES = 3
+INTENSIVE_CANDIDATES = 15
+
+
+def _spread_indices(n: int, count: int) -> list[int]:
+    """Liefert bis zu 'count' moeglichst gleichmaessig verteilte Indizes aus
+    range(1, n) (Index 0 wird bewusst uebersprungen - oft ein Marken-Intro)."""
+    if n <= 1:
+        return [0]
+    pool = list(range(1, n))
+    if len(pool) <= count:
+        return pool
+    step = len(pool) / count
+    return sorted({pool[int(i * step)] for i in range(count)})
 
 
 @dataclass
@@ -192,7 +206,7 @@ def capture_thumbnail(session, portal: str, mac: str, channel_cmd: str, thumb_di
         return None
 
 
-def test_mac(entry: MacEntry, thumb_dir: str | None = None) -> dict:
+def test_mac(entry: MacEntry, thumb_dir: str | None = None, intensive: bool = False) -> dict:
     """Echter Stalker-Handshake: Token holen, dann Profil + Kanaele abrufen."""
     result = {**asdict(entry), "working": False, "reason": ""}
 
@@ -252,11 +266,10 @@ def test_mac(entry: MacEntry, thumb_dir: str | None = None) -> dict:
         # abspielbar sein (echter Bildbeweis). Manche Accounts zeigen eine
         # volle Kanalliste, liefern aber auf keinem Kanal echten Stream-Zugriff
         # (401 bei create_link/CDN) - das zaehlt NICHT als funktionierend.
-        # Index 0 ist zudem bei vielen Portalen ein Marken-Intro/Bumper-Video.
-        # Nur 3 Versuche, aber gestreut (Anfang/Mitte/Ende der Liste) statt
-        # nacheinander - bessere Trefferchance ohne mehr Last pro MAC.
-        n = len(channel_data)
-        candidate_indices = sorted({1, n // 2, n - 1} & set(range(n))) or [0]
+        # Normalmodus: 3 gestreute Versuche (Standard, schnell, reicht meist).
+        # --intensive: 15 gestreute Versuche fuer gezielte Tiefenpruefung.
+        count = INTENSIVE_CANDIDATES if intensive else NORMAL_CANDIDATES
+        candidate_indices = _spread_indices(len(channel_data), count)
         for idx in candidate_indices:
             cmd = channel_data[idx].get("cmd", "")
             if not cmd:
@@ -302,6 +315,10 @@ def main():
     ap.add_argument("--recheck-pool", action="store_true",
                      help="Statt neuer Liste: alle vorhandenen Pool-Eintraege erneut testen "
                           "und nicht mehr funktionierende sofort aus dem Pool entfernen.")
+    ap.add_argument("--intensive", action="store_true",
+                     help=f"Tiefenpruefung: {INTENSIVE_CANDIDATES} statt {NORMAL_CANDIDATES} "
+                          "gestreute Kanal-Kandidaten fuer den Sichttest probieren "
+                          "(langsamer, aber findet mehr Treffer bei knappen Accounts).")
     args = ap.parse_args()
 
     recheck_mode = args.recheck_pool
@@ -366,7 +383,7 @@ def main():
     thumb_dir = os.path.join(args.output, "thumbnails")
     os.makedirs(thumb_dir, exist_ok=True)
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
-        futures = {ex.submit(test_mac, e, thumb_dir): e for e in entries}
+        futures = {ex.submit(test_mac, e, thumb_dir, args.intensive): e for e in entries}
         done = 0
         for fut in as_completed(futures):
             r = fut.result()

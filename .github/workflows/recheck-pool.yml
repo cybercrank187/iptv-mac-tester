@@ -3,7 +3,12 @@ name: Recheck MAC Pool
 on:
   schedule:
     - cron: '0 */6 * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      intensive:
+        description: 'Tiefenpruefung (15 statt 3 Kanal-Kandidaten, langsamer)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,7 +32,7 @@ jobs:
           sudo apt-get install -y ffmpeg
 
       - name: Recheck pool and prune dead MACs
-        run: python scripts/test_macs.py --recheck-pool -o results -w 3
+        run: python scripts/test_macs.py --recheck-pool -o results -w 3 ${{ inputs.intensive && '--intensive' || '' }}
 
       - name: Commit results
         run: |
