@@ -102,7 +102,7 @@ Internetverbindung erforderlich.
 
 Die gebauten Pakete stehen in den [GitHub Releases](https://github.com/cybercrank187/iptv-mac-tester/releases/latest):
 
-- [Windows Installer Exe64-Bit-Windows](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-windows-setup-1.0.0.exe) – Installer mit Deinstallation Programm Sichere Installatin
+- [Windows Installer Exe64-Bit-Windows](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-windows-setup-1.0.0.exe)  mit Deinstallation Programm, Sichere Installation
 - [macOS DMG fuer Intel](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-macos-x64-1.0.0.dmg)
 - [macOS DMG fuer Apple Silicon](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-macos-arm64-1.0.0.dmg)
 - [macOS ZIP fuer Intel](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-macos-x64-1.0.0.zip)
