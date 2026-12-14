@@ -18,7 +18,9 @@ FFmpeg ein Foto aus einem Live-Stream aufnehmen kann.
 
 Uploads werden ueber einen GitHub-Actions-Zeitplan alle 5 Minuten abgeholt;
 GitHub kann den Start verzoegern. Danach benoetigt der eigentliche Test je
-nach Portal und Anzahl der Eintraege weitere Zeit.
+nach Portal und Anzahl der Eintraege weitere Zeit. Pro Upload werden bis zu
+acht Eintraege gleichzeitig geprueft. Bei Portalen mit Rate-Limits koennen
+Wiederholungsversuche die Verarbeitung verlaengern.
 
 ## Als Android-App installieren
 

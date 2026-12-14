@@ -55,6 +55,7 @@ jobs:
           upload_dir.mkdir(parents=True)
 
           blobs = list(container.list_blobs(name_starts_with="incoming/"))
+          result_files = []
           for blob in blobs:
               upload_id = Path(blob.name).stem
               local = upload_dir / f"{upload_id}.txt"
@@ -65,11 +66,12 @@ jobs:
               if result_dir.exists():
                   shutil.rmtree(result_dir)
               subprocess.run(
-                  ["python", "scripts/test_macs.py", str(local), "-o", str(result_dir), "-w", "5"],
+                  ["python", "scripts/test_macs.py", str(local), "-o", str(result_dir), "-w", "8"],
                   check=True,
               )
               working = json.loads((result_dir / "working.json").read_text(encoding="utf-8"))
               all_results = json.loads((result_dir / "all_results.json").read_text(encoding="utf-8"))
+              result_files.append(result_dir / "all_results.json")
               payload_data = {
                   "status": "complete" if all_results else "error",
                   "uploadId": upload_id,
@@ -84,7 +86,8 @@ jobs:
 
           if blobs:
               subprocess.run(
-                  ["python", "scripts/test_macs.py", str(upload_dir), "-o", "results", "-w", "5"],
+                  ["python", "scripts/test_macs.py", str(upload_dir), "-o", "results",
+                   *[arg for path in result_files for arg in ("--reuse-results-file", str(path))]],
                   check=True,
               )
               for blob in blobs:

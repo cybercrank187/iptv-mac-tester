@@ -27,6 +27,7 @@ import json
 import time
 import random
 import hashlib
+import shutil
 import subprocess
 import argparse
 from dataclasses import dataclass, asdict
@@ -207,13 +208,15 @@ def _request_with_retry(session, url, params):
         try:
             resp = session.get(url, params=params, timeout=TIMEOUT)
             if resp.status_code == 503:
-                time.sleep(RETRY_BACKOFF_SECONDS * (attempt + 1))
+                if attempt < MAX_RETRIES - 1:
+                    time.sleep(RETRY_BACKOFF_SECONDS * (attempt + 1))
                 continue
             resp.raise_for_status()
             return resp
         except requests.exceptions.ConnectionError as e:
             last_exc = e
-            time.sleep(RETRY_BACKOFF_SECONDS * (attempt + 1))
+            if attempt < MAX_RETRIES - 1:
+                time.sleep(RETRY_BACKOFF_SECONDS * (attempt + 1))
         except requests.exceptions.HTTPError as e:
             raise e
     if last_exc:
@@ -385,6 +388,31 @@ def redact(entry: dict) -> dict:
     return {k: v for k, v in entry.items() if k != "playlist"}
 
 
+def reuse_results(entries: list[MacEntry], result_files: list[str], thumb_dir: str) -> list[dict]:
+    cached = {}
+    for result_file in result_files:
+        with open(result_file, "r", encoding="utf-8") as f:
+            for result in json.load(f):
+                key = (result["mac"], result["portal"], result["runtime_days"])
+                if key not in cached:
+                    cached[key] = (result, os.path.dirname(result_file))
+
+    results = []
+    for entry in entries:
+        key = (entry.mac, entry.portal, entry.runtime_days)
+        if key not in cached:
+            raise ValueError(f"Testergebnis fehlt fuer {entry.mac} ({entry.portal})")
+        result, source_dir = cached[key]
+        if result.get("thumbnail"):
+            thumbnail = result["thumbnail"]
+            if not re.fullmatch(r"thumbnails/[a-f0-9]{16}\.jpg", thumbnail):
+                raise ValueError(f"Ungueltiger Thumbnail-Pfad: {thumbnail}")
+            shutil.copyfile(os.path.join(source_dir, thumbnail),
+                            os.path.join(thumb_dir, os.path.basename(thumbnail)))
+        results.append(result)
+    return results
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("input_path", nargs="?", default=None,
@@ -392,6 +420,8 @@ def main():
                           "Bei --recheck-pool nicht noetig.")
     ap.add_argument("-o", "--output", default="results", help="Output-Verzeichnis")
     ap.add_argument("-w", "--workers", type=int, default=5, help="Parallele Tests (niedrig halten wg. Rate-Limits)")
+    ap.add_argument("--reuse-results-file", action="append", default=[],
+                    help="Vorhandene all_results.json-Datei fuer diesen Lauf wiederverwenden (mehrfach moeglich).")
     ap.add_argument("--limit", type=int, default=0, help="Nur erste N Eintraege testen (0 = alle)")
     ap.add_argument("--recheck-pool", action="store_true",
                      help="Statt neuer Liste: alle vorhandenen Pool-Eintraege erneut testen "
@@ -403,6 +433,8 @@ def main():
     args = ap.parse_args()
 
     recheck_mode = args.recheck_pool
+    if recheck_mode and args.reuse_results_file:
+        ap.error("--reuse-results-file kann nicht mit --recheck-pool kombiniert werden.")
     pool_path = os.path.join(args.output, "pool.json")
 
     if recheck_mode:
@@ -462,18 +494,22 @@ def main():
             json.dump([], f)
         sys.exit(0)
 
-    results = []
     thumb_dir = os.path.join(args.output, "thumbnails")
     os.makedirs(thumb_dir, exist_ok=True)
-    with ThreadPoolExecutor(max_workers=args.workers) as ex:
-        futures = {ex.submit(test_mac, e, thumb_dir, args.intensive): e for e in entries}
-        done = 0
-        for fut in as_completed(futures):
-            r = fut.result()
-            results.append(r)
-            done += 1
-            status = "OK" if r["working"] else "---"
-            print(f"[{done}/{len(entries)}] {status:3} {r['mac']} ({r['portal']}) - {r['reason']}")
+    if args.reuse_results_file:
+        results = reuse_results(entries, args.reuse_results_file, thumb_dir)
+        print(f"Vorhandene Testergebnisse wiederverwendet: {len(results)}")
+    else:
+        results = []
+        with ThreadPoolExecutor(max_workers=args.workers) as ex:
+            futures = {ex.submit(test_mac, e, thumb_dir, args.intensive): e for e in entries}
+            done = 0
+            for fut in as_completed(futures):
+                r = fut.result()
+                results.append(r)
+                done += 1
+                status = "OK" if r["working"] else "---"
+                print(f"[{done}/{len(entries)}] {status:3} {r['mac']} ({r['portal']}) - {r['reason']}")
 
     working = [r for r in results if r["working"]]
 
