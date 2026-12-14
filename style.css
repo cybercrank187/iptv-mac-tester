@@ -87,6 +87,7 @@ textarea { resize: vertical; min-height: 150px !important; }
 .result-thumb-empty { display: flex; align-items: center; justify-content: center; font-size: 0.7em; color: var(--text-muted); border: 1px dashed var(--border-color); text-align: center; }
 .result-meta { font-size: 0.85em; color: var(--text-muted); }
 .result-status { padding: 6px 14px; border-radius: 20px; font-size: 0.9em; font-weight: 600; background: #d5f4e6; color: #27ae60; }
+.result-status-error { background: #fadbd8; color: #a4261d; }
 .results-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .result-empty { text-align: center; padding: 40px; color: var(--text-muted); }
 .pool-locked { display: flex; align-items: center; justify-content: center; min-height: 400px; }

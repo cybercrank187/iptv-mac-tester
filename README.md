@@ -14,8 +14,11 @@ aufgenommen.
 3. Kein GitHub-Konto und kein Repository-Schreibzugriff sind fuer Benutzer erforderlich
 4. Die Eingabeliste wird nach der Verarbeitung entfernt.
 5. Nach Abschluss erscheinen die Treffer direkt unter dem Teststatus; der Bildtest startet erst beim Öffnen der Ergebnisseite. Die Bilder werden nur vorübergehend zur Übertragung gespeichert, beim Abruf gelöscht und im Browser bis zum Leeren der Ergebnisse angezeigt.
-6. Auf der Ergebnisseite enthalten die **TXT**- und **JSON**-Downloads nur Einträge mit erfolgreichem Bildtest, die den Filtern entsprechen. Der Download auf der ersten Seite enthält weiterhin die Stream-Link-Treffer.
+6. Auf der Ergebnisseite enthalten die **TXT**- und **JSON**-Downloads nur Einträge mit erfolgreichem Bildtest und abrufbarer Vorschau, die den Filtern entsprechen. Der Download auf der ersten Seite enthält weiterhin die Stream-Link-Treffer.
 7. Der gespeicherte Pool bleibt im Admin-Bereich verfuegbar
+
+Auf der Ergebnisseite zeigt ein rotes Kreuz, wenn kein Bild gefunden wurde
+oder die Bildvorschau nicht abgerufen werden konnte.
 
 Nach dem Upload wird der Test sofort bei GitHub Actions angefordert, sofern
 der Sofortstart eingerichtet ist. GitHub muss dafuer einen Runner bereitstellen

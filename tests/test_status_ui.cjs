@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-function createApp(statuses) {
+function createApp(statuses, { failImage = false } = {}) {
     const elements = new Map();
     const events = {};
     let tick;
@@ -81,6 +81,7 @@ function createApp(statuses) {
                 return { ok: true, text: async () => JSON.stringify({ uploadId: 'abc', dispatchAccepted: true }) };
             }
             if (url.includes('/thumbnail?')) {
+                if (failImage) return { ok: false, status: 503 };
                 return { ok: true, blob: async () => ({}) };
             }
             const item = statuses.shift();
@@ -150,6 +151,7 @@ test('results downloads include only image-confirmed entries that match filters'
 
     await app.start();
     await app.tick();
+    assert.match(app.elements.get('resultsList').children[1].innerHTML, /⏳ Bildtest offen/);
     assert.equal(app.elements.get('downloadTxtBtn').disabled, true);
     app.downloadTxt();
     assert.equal(app.downloads.length, 0);
@@ -157,6 +159,8 @@ test('results downloads include only image-confirmed entries that match filters'
     await app.openResults();
     assert.equal(app.elements.get('downloadTxtBtn').disabled, false);
     assert.match(app.elements.get('filterInfo').textContent, /2 davon mit erfolgreichem Bildtest/);
+    assert.match(app.elements.get('resultsList').children[0].innerHTML, /✅ Bildtest OK/);
+    assert.match(app.elements.get('resultsList').children[1].innerHTML, /result-status-error">❌ Kein Bild gefunden/);
     app.elements.get('filterRuntime').value = '5';
     app.filter();
     assert.match(app.elements.get('filterInfo').textContent, /1 davon mit erfolgreichem Bildtest/);
@@ -174,6 +178,27 @@ test('results downloads include only image-confirmed entries that match filters'
     assert.equal(app.elements.get('downloadJsonBtn').disabled, true);
     app.downloadJson();
     assert.equal(app.downloads.length, 2);
+});
+
+test('marks an unavailable preview with a red cross after the image test', async () => {
+    const entry = {
+        mac: '00:1A:79:00:00:01', portal: 'https://example.test', runtime_days: 7, channel_count: 5,
+    };
+    const app = createApp([
+        { status: 'complete', tested: 1, working: [entry] },
+        {
+            status: 'complete', thumbnailTestStatus: 'complete', thumbnailTested: 1, tested: 1,
+            working: [{ ...entry, thumbnailAvailable: true, thumbnail: 'thumbnails/0123456789abcdef.jpg' }],
+        },
+    ], { failImage: true });
+
+    await app.start();
+    await app.tick();
+    await app.openResults();
+    assert.match(app.elements.get('resultsList').children[0].innerHTML, /result-status-error">❌ Bild nicht abrufbar/);
+    assert.equal(app.elements.get('downloadTxtBtn').disabled, true);
+    app.downloadTxt();
+    assert.equal(app.downloads.length, 0);
 });
 
 test('reports invalid progress rather than showing an incorrect estimate', async () => {

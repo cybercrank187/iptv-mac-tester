@@ -375,9 +375,13 @@ function getFiltered() {
     );
 }
 
+function getImageConfirmed(results) {
+    return results.filter(r => r.thumbnailAvailable === true && !thumbnailFailures.has(r.thumbnail));
+}
+
 function renderResults() {
     const filtered = getFiltered();
-    const imageConfirmed = filtered.filter(r => r.thumbnailAvailable === true).length;
+    const imageConfirmed = getImageConfirmed(filtered).length;
 
     filterInfo.textContent = `🔽 ${filtered.length} von ${currentResults.length} MACs entsprechen den Filtern · ${imageConfirmed} davon mit erfolgreichem Bildtest`;
     downloadTxtBtn.disabled = imageConfirmed === 0;
@@ -404,15 +408,20 @@ function renderResults() {
         } else if (r.thumbnailAvailable === false && thumbnailTestState === 'complete') {
             thumb = '<span class="result-thumb result-thumb-empty">Kein Bild gefunden</span>';
         }
-        const status = r.thumbnailAvailable === true
-            ? '✅ Bildtest OK'
-            : thumbnailTestState === 'complete' ? '⚠️ Kein Bildtest-Erfolg'
-                : thumbnailTestState === 'error' ? '⚠️ Bildtest fehlgeschlagen' : '⏳ Bildtest offen';
+        const imageUnavailable = thumbnailFailures.has(r.thumbnail);
+        const imageTestFailed = thumbnailTestState === 'complete' && r.thumbnailAvailable !== true;
+        const status = imageUnavailable ? '❌ Bild nicht abrufbar'
+            : imageTestFailed ? '❌ Kein Bild gefunden'
+                : r.thumbnailAvailable === true ? '✅ Bildtest OK'
+                    : thumbnailTestState === 'error' ? '❌ Bildtest fehlgeschlagen' : '⏳ Bildtest offen';
+        const statusClass = imageUnavailable || imageTestFailed ||
+            (thumbnailTestState === 'error' && r.thumbnailAvailable !== true)
+            ? ' result-status-error' : '';
         item.innerHTML = `
             ${thumb}
             <span class="result-mac">${r.mac}</span>
             <span class="result-meta">${r.portal || ''} · ${r.runtime_days || 0} Tage · ${r.channel_count || 0} Kanäle</span>
-            <span class="result-status">${status}</span>
+            <span class="result-status${statusClass}">${status}</span>
         `;
         resultsList.appendChild(item);
     });
@@ -561,14 +570,14 @@ filterChannels.addEventListener('input', () => {
 });
 
 downloadTxtBtn.addEventListener('click', () => {
-    const filtered = getFiltered().filter(r => r.thumbnailAvailable === true);
+    const filtered = getImageConfirmed(getFiltered());
     if (!filtered.length) return;
     const text = filtered.map(r => `${r.mac}|${r.portal}|${r.runtime_days || 0}`).join('\n');
     downloadFile(text, `mac_results_${new Date().toISOString().split('T')[0]}.txt`, 'text/plain');
 });
 
 downloadJsonBtn.addEventListener('click', () => {
-    const filtered = getFiltered().filter(r => r.thumbnailAvailable === true);
+    const filtered = getImageConfirmed(getFiltered());
     if (!filtered.length) return;
     downloadFile(
         JSON.stringify(filtered, null, 2),
