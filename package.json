@@ -6,8 +6,8 @@
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win --x64",
-    "dist:mac": "electron-builder --mac --x64 --arm64"
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:mac": "electron-builder --mac --x64 --arm64 --publish never"
   },
   "build": {
     "appId": "io.github.cybercrank187.iptvmactester.desktop",
@@ -23,8 +23,7 @@
     "win": {
       "icon": "icons/icon-512.png",
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ]
     },
     "nsis": {
