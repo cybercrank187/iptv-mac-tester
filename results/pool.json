@@ -74,7 +74,7 @@
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
     "mac": "00:1A:79:BE:89:AE",
-    "runtime_days": 15,
+    "runtime_days": 0,
     "working": true,
     "reason": "OK - 6740 Kanaele, Stream bestaetigt abspielbar",
     "channel_count": 6740,
