@@ -53,6 +53,10 @@ MAC_PATTERN = re.compile(
     r")(?![0-9A-Za-z:])"
 )
 URL_PATTERN = re.compile(r"https?://[^\s<>\"'|]+", re.IGNORECASE)
+PORTAL_LABEL_PATTERN = re.compile(
+    r"\bportal(?:\s*[- ]?\s*(?:url|adresse|link))?\s*[:=]\s*(https?://[^\s<>\"'|]+)",
+    re.IGNORECASE,
+)
 STRUCTURE_LABEL_PATTERN = re.compile(
     r"\b(?:portal|mac|server|host|url|link|playlist|port|status|expiry|expires)\b",
     re.IGNORECASE,
@@ -159,6 +163,10 @@ def parse_input(text: str) -> list[MacEntry]:
             and all(not any(char.isspace() for char in entry.portal) for entry in pipe_entries)):
         return pipe_entries
 
+    section_entries = _parse_labeled_sections(text)
+    if section_entries is not None:
+        return section_entries
+
     if re.search(r"(?m)^\s*Portal:", text) and re.search(r"(?m)^\s*MAC:", text):
         block_entries = _parse_block_format(text)
         if len(block_entries) == len(mac_matches):
@@ -178,6 +186,40 @@ def parse_input(text: str) -> list[MacEntry]:
         for match in mac_matches
         if (mac := _normalize_mac(match.group()))
     ]
+
+
+def _macs_outside_urls(text: str) -> list[re.Match]:
+    url_matches = list(URL_PATTERN.finditer(text))
+    return [
+        match for match in MAC_PATTERN.finditer(text)
+        if not any(url.start() <= match.start() < url.end() for url in url_matches)
+    ]
+
+
+def _parse_labeled_sections(text: str) -> list[MacEntry] | None:
+    urls = list(URL_PATTERN.finditer(text))
+    portals = []
+    url_index = 0
+    for match in PORTAL_LABEL_PATTERN.finditer(text):
+        while url_index < len(urls) and urls[url_index].end() <= match.start():
+            url_index += 1
+        if url_index == len(urls) or match.start() < urls[url_index].start():
+            portals.append(match)
+    if len(portals) < 2:
+        return None
+    if _macs_outside_urls(text[:portals[0].start()]):
+        return []
+
+    entries = []
+    for index, portal in enumerate(portals):
+        end = portals[index + 1].start() if index + 1 < len(portals) else len(text)
+        section = text[portal.start():end]
+        section_macs = _macs_outside_urls(section)
+        section_entries = _parse_block_format(section)
+        if not section_macs or len(section_entries) != len(section_macs):
+            return []
+        entries.extend(section_entries)
+    return entries
 
 
 def _parse_pipe_format(text: str) -> list[MacEntry]:
@@ -203,10 +245,20 @@ def _parse_block_format(text: str) -> list[MacEntry]:
     entries = []
     blocks = re.split(r"-{5,}", text)
     for block in blocks:
-        portal_m = re.search(r"Portal:\s*(\S+)", block)
-        port_m = re.search(r"Port:\s*(\d+)", block)
-        mac_matches = re.finditer(r"MAC:\s*(" + MAC_PATTERN.pattern + r")", block)
-        runtime_m = re.search(r"Laufzeit:.*?(\d+)\s*Tage", block)
+        portal_m = re.search(
+            r"\bportal(?:\s*[- ]?\s*(?:url|adresse|link))?\s*[:=]\s*(\S+)",
+            block, re.IGNORECASE,
+        )
+        port_m = re.search(r"\bPort:\s*(\d+)", block, re.IGNORECASE)
+        url_matches = list(URL_PATTERN.finditer(block))
+        mac_matches = (
+            match for match in re.finditer(
+                r"\bMAC\s*[:=]\s*(" + MAC_PATTERN.pattern + r")",
+                block, re.IGNORECASE,
+            )
+            if not any(url.start() <= match.start() < url.end() for url in url_matches)
+        )
+        runtime_m = re.search(r"Laufzeit:.*?(\d+)\s*Tage", block, re.IGNORECASE)
 
         if not portal_m:
             continue

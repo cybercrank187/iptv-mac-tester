@@ -43,6 +43,8 @@ Unterstuetzte Formate:
   oder mehreren MAC-Adressen (mit Doppelpunkt oder Bindestrich). Bei mehreren
   unterschiedlichen Links die Portal-Adresse mit `Portal:` kennzeichnen oder
   die anderen Links entfernen; sonst ist die Zuordnung nicht eindeutig.
+  Mehrere `Portal:`- und `MAC:`-Bloecke koennen ohne Trennlinien aufeinanderfolgen;
+  zusaetzliche Playlist-Links innerhalb der Bloecke werden ignoriert.
 
 Der gesamte eingefuegte Text wird zum Upload-Dienst gesendet und dort
 gespeichert. Entferne daher vorher Informationen, die nicht hochgeladen

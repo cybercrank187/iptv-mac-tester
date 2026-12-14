@@ -118,6 +118,36 @@ class MacParserTests(unittest.TestCase):
             ("https://example.test:8080", "00:1A:79:B0:AE:59"),
         ])
 
+    def test_multiple_labeled_sections_ignore_playlist_links_and_embedded_macs(self):
+        entries = parse_input(
+            "Portal: https://first.example/stalker\n\n"
+            "MAC: 02:11:22:33:44:55\n\n"
+            "Playlist: https://cdn.example/list?mac=02:11:22:33:44:55\n"
+            "https://help.example\n\n"
+            "Portal URL: https://second.example/stalker\n"
+            "Port: 8080\n"
+            "mac = 02:11:22:33:44:66\n"
+            "https://cdn.example/another\n"
+            "Portal: https://second.example/stalker\n"
+            "MAC: 02:11:22:33:44:77\n"
+        )
+        self.assertEqual([(entry.portal, entry.mac) for entry in entries], [
+            ("https://first.example/stalker", "02:11:22:33:44:55"),
+            ("https://second.example:8080/stalker", "02:11:22:33:44:66"),
+            ("https://second.example/stalker", "02:11:22:33:44:77"),
+        ])
+
+    def test_multiple_sections_do_not_guess_unlabeled_or_preceding_mac(self):
+        self.assertEqual(parse_input(
+            "MAC: 02:11:22:33:44:55\n"
+            "Portal: https://first.example\nMAC: 02:11:22:33:44:66\n"
+            "Portal: https://second.example\nMAC: 02:11:22:33:44:77\n"
+        ), [])
+        self.assertEqual(parse_input(
+            "Portal: https://first.example\nMAC: 02:11:22:33:44:55\n"
+            "Portal: https://second.example\nGeraet 02:11:22:33:44:66\n"
+        ), [])
+
     def test_invalid_mac_embedded_in_longer_token_is_not_extracted(self):
         self.assertEqual(
             parse_input("https://example.test X00:1A:79:BD:46:32Z"), []
