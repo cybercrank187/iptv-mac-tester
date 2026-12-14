@@ -148,11 +148,22 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install dependencies
+      - name: Install Python dependencies
+        run: timeout 120s pip install --timeout 15 --retries 1 requests azure-storage-blob
+
+      - name: Install ffmpeg
         run: |
-          pip install requests azure-storage-blob
-          sudo apt-get update -y
-          sudo apt-get install -y ffmpeg
+          if command -v ffmpeg >/dev/null; then
+            ffmpeg -version | head -n 1
+          else
+            if ! sudo timeout 90s apt-get install -y --no-install-recommends \
+              -o Acquire::Retries=0 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 ffmpeg; then
+              echo "ffmpeg-Installation fehlgeschlagen; Paketlisten werden einmal aktualisiert."
+              sudo timeout 60s apt-get update -o Acquire::Retries=0 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10
+              sudo timeout 90s apt-get install -y --no-install-recommends \
+                -o Acquire::Retries=0 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 ffmpeg
+            fi
+          fi
 
       - name: Capture requested thumbnails
         env:
