@@ -46,7 +46,7 @@ Die gebauten Pakete stehen in den [GitHub Releases](https://github.com/cybercran
 - [macOS ZIP fuer Apple Silicon](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-macos-arm64-1.0.0.zip)
 - [Signierte Android-APK fuer Huawei/AppGallery-Tests](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-huawei-signed-1.0.0.apk) – Paket-ID `io.github.cybercrank187.twa`, Android 7.0 oder neuer; Signatur geprueft. Vor einer AppGallery-Einreichung auf Huawei-Geraeten testen
 - [iOS-Xcode-Projekt von PWABuilder](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-ios-xcode-project-1.0.0.zip) – Quellprojekt, keine installierbare IPA; benoetigt macOS und Xcode
-- [Komplettpaket fuer Entwickler](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-developer-package-1.0.0.zip) – Projektdateien, Anleitung und App-Pakete gebuendelt
+- [Komplettpaket fuer Entwickler](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-developer-package-1.0.0.zip) – Projektdateien, deutsche Anleitung und alle App-Pakete zusammen
 
 Die direkten Windows- und macOS-Installationspakete sind derzeit nicht signiert.
 Die iOS-Datei ist ein Xcode-Projekt und wurde weder von Apple signiert noch
