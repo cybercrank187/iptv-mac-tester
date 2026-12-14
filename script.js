@@ -126,7 +126,10 @@ submitMacListBtn.addEventListener('click', async () => {
         const result = JSON.parse(text);
         macList.value = '';
         macFile.value = '';
-        pollUploadResult(result.uploadId);
+        if (result.dispatchAccepted === false) {
+            alert('Der Upload wurde gespeichert, aber der Sofortstart konnte nicht bestaetigt werden. Ein manueller Start kann notwendig sein.');
+        }
+        pollUploadResult(result.uploadId, result.dispatchAccepted);
     } catch (err) {
         alert(`Upload fehlgeschlagen: ${err.message}`);
         runStatus.textContent = '❌ Upload fehlgeschlagen';
@@ -136,12 +139,14 @@ submitMacListBtn.addEventListener('click', async () => {
     }
 });
 
-async function pollUploadResult(uploadId) {
+async function pollUploadResult(uploadId, dispatchAccepted) {
     if (uploadStatusTimer) clearInterval(uploadStatusTimer);
     const baseEndpoint = window.MAC_UPLOAD_ENDPOINT.replace(/\/upload$/, '');
     let attempts = 0;
 
-    runStatus.textContent = '⏳ Liste wird serverseitig getestet...';
+    runStatus.textContent = dispatchAccepted === false
+        ? '⚠️ Upload gespeichert; Sofortstart nicht bestaetigt. Ein manueller Start kann notwendig sein.'
+        : '⏳ Test angefordert; GitHub startet die Verarbeitung...';
     uploadStatusTimer = setInterval(async () => {
         attempts += 1;
         try {

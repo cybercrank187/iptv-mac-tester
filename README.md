@@ -16,11 +16,13 @@ FFmpeg ein Foto aus einem Live-Stream aufnehmen kann.
 6. Funktionierende MACs koennen als **TXT** oder **JSON** heruntergeladen werden
 7. Der gespeicherte Pool bleibt im Admin-Bereich verfuegbar
 
-Uploads werden ueber einen GitHub-Actions-Zeitplan alle 5 Minuten abgeholt;
-GitHub kann den Start verzoegern. Danach benoetigt der eigentliche Test je
-nach Portal und Anzahl der Eintraege weitere Zeit. Pro Upload werden bis zu
-acht Eintraege gleichzeitig geprueft. Bei Portalen mit Rate-Limits koennen
-Wiederholungsversuche die Verarbeitung verlaengern.
+Nach dem Upload wird der Test sofort bei GitHub Actions angefordert, sofern
+der Sofortstart eingerichtet ist. GitHub muss dafuer einen Runner bereitstellen
+und kann den Start verzoegern. Der Zeitplan alle 5 Minuten dient als
+Absicherung; wenn der Sofortstart nicht bestaetigt werden kann, zeigt die App
+eine Warnung. In diesem Fall kann ein manueller Start noetig sein.
+Pro Upload werden bis zu acht Eintraege gleichzeitig geprueft. Bei Portalen mit
+Rate-Limits koennen Wiederholungsversuche die Verarbeitung verlaengern.
 
 ## Als Android-App installieren
 
@@ -48,6 +50,12 @@ Bilddatei selbst, uebernommen.
 Bei einer bestehenden Azure Function App muss neben dem Code auch die
 App-Einstellung `MAX_UPLOAD_BYTES` auf `1048576` aktualisiert werden; die
 Infrastrukturvorlagen enthalten den neuen Wert bereits.
+
+Fuer den Sofortstart muss ein GitHub-Fine-grained-Personal-Access-Token als
+Azure-App-Einstellung `GITHUB_DISPATCH_TOKEN` hinterlegt werden. Das Token
+benoetigt fuer dieses Repository die Berechtigung **Actions: Read and write**.
+Es darf nicht im Repository oder im Browser hinterlegt werden. Laeuft das
+Token ab oder fehlt die Berechtigung, muss es erneuert werden.
 
 ## Desktop-Versionen
 

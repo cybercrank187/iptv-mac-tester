@@ -2,7 +2,8 @@ import importlib.util
 import json
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError, URLError
 
 import azure.functions as func
 
@@ -15,7 +16,7 @@ upload = function_app.upload.build().get_user_function()
 
 
 class UploadLimitTests(unittest.TestCase):
-    def submit(self, body):
+    def submit(self, body, dispatch_accepted=True):
         request = func.HttpRequest(
             method="POST",
             url="/api/upload",
@@ -29,6 +30,7 @@ class UploadLimitTests(unittest.TestCase):
                 "AZURE_STORAGE_CONNECTION_STRING": "test",
             }),
             patch.object(function_app.BlobServiceClient, "from_connection_string") as client,
+            patch.object(function_app, "start_upload_processing", return_value=dispatch_accepted),
         ):
             response = upload(request)
             return response, client
@@ -64,6 +66,66 @@ class UploadLimitTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("100 MAC-Adressen", response.get_body().decode())
         client.assert_not_called()
+
+    def test_stored_upload_reports_dispatch_acceptance_or_failure(self):
+        body = b"00:1A:79:BD:46:32\n"
+        for accepted in (True, False):
+            with self.subTest(accepted=accepted):
+                response, client = self.submit(body, dispatch_accepted=accepted)
+                self.assertEqual(response.status_code, 201)
+                result = json.loads(response.get_body())
+                self.assertIs(result["dispatchAccepted"], accepted)
+                self.assertEqual(len(result["uploadId"]), 32)
+                client.return_value.get_container_client.return_value.upload_blob.assert_called_once()
+
+    def test_failed_storage_does_not_dispatch(self):
+        request = func.HttpRequest(
+            method="POST", url="/api/upload",
+            headers={"Content-Type": "text/plain"},
+            body=b"00:1A:79:BD:46:32\n",
+        )
+        with (
+            patch.object(function_app, "is_rate_limited", return_value=(False, 0)),
+            patch.dict("os.environ", {
+                "STORAGE_ACCOUNT_NAME": "test",
+                "AZURE_STORAGE_CONNECTION_STRING": "test",
+            }),
+            patch.object(function_app.BlobServiceClient, "from_connection_string", side_effect=OSError),
+            patch.object(function_app, "start_upload_processing") as dispatch,
+        ):
+            response = upload(request)
+        self.assertEqual(response.status_code, 502)
+        dispatch.assert_not_called()
+
+
+class DispatchTests(unittest.TestCase):
+    def test_dispatch_only_sends_branch_and_authentication(self):
+        with (
+            patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": "test-token"}),
+            patch.object(function_app, "urlopen") as urlopen,
+        ):
+            urlopen.return_value.__enter__.return_value.status = 204
+            self.assertTrue(function_app.start_upload_processing())
+            request = urlopen.call_args.args[0]
+            self.assertEqual(json.loads(request.data), {"ref": "main"})
+            self.assertEqual(request.method, "POST")
+            self.assertTrue(request.full_url.endswith("/process-azure-uploads.yml/dispatches"))
+            self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
+            self.assertEqual(urlopen.call_args.kwargs["timeout"], 10)
+
+    def test_missing_token_and_dispatch_errors_are_reported(self):
+        with patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": ""}):
+            self.assertFalse(function_app.start_upload_processing())
+        for error in (
+            HTTPError("https://example.test", 403, "forbidden", {}, None),
+            URLError("unavailable"),
+        ):
+            with self.subTest(error=type(error).__name__):
+                with (
+                    patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": "test-token"}),
+                    patch.object(function_app, "urlopen", Mock(side_effect=error)),
+                ):
+                    self.assertFalse(function_app.start_upload_processing())
 
 
 if __name__ == "__main__":

@@ -1,4 +1,6 @@
 import hashlib
+import json
+import logging
 import os
 import re
 import threading
@@ -6,6 +8,8 @@ import time
 import uuid
 from collections import defaultdict
 from datetime import datetime, timezone
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 import azure.functions as func
 from azure.identity import DefaultAzureCredential
@@ -80,6 +84,37 @@ def validate_mac_text(text: str) -> tuple[bool, str]:
     if mac_count > MAX_MAC_COUNT:
         return False, f"Eine Liste darf maximal {MAX_MAC_COUNT} MAC-Adressen enthalten."
     return True, ""
+
+
+def start_upload_processing() -> bool:
+    token = os.getenv("GITHUB_DISPATCH_TOKEN", "")
+    if not token:
+        logging.error("Sofortstart nicht eingerichtet: GITHUB_DISPATCH_TOKEN fehlt.")
+        return False
+
+    request = Request(
+        "https://api.github.com/repos/cybercrank187/iptv-mac-tester/"
+        "actions/workflows/process-azure-uploads.yml/dispatches",
+        data=json.dumps({"ref": "main"}).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "User-Agent": "iptv-mac-tester",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=10) as response:
+            if response.status == 204:
+                return True
+            logging.error("GitHub hat den Sofortstart mit HTTP %s abgelehnt.", response.status)
+    except HTTPError as exc:
+        logging.error("GitHub hat den Sofortstart mit HTTP %s abgelehnt.", exc.code)
+    except (URLError, TimeoutError, OSError) as exc:
+        logging.error("GitHub-Sofortstart fehlgeschlagen: %s", type(exc).__name__)
+    return False
 
 
 @app.route(route="health", methods=["GET"])
@@ -241,8 +276,13 @@ def upload(req: func.HttpRequest) -> func.HttpResponse:
             mimetype="text/plain",
         )
 
+    dispatch_accepted = start_upload_processing()
     return func.HttpResponse(
-        f'{{"uploadId":"{upload_id}","expiresHours":24}}',
+        json.dumps({
+            "uploadId": upload_id,
+            "expiresHours": 24,
+            "dispatchAccepted": dispatch_accepted,
+        }),
         status_code=201,
         headers={**headers, "Content-Type": "application/json"},
     )
