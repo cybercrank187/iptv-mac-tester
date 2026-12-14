@@ -19,6 +19,23 @@ class MacParserTests(unittest.TestCase):
         self.assertEqual(entries[0].mac, "00:1A:79:BD:46:32")
         self.assertEqual(entries[0].runtime_days, 27)
 
+    def test_simple_format_reads_portal_then_one_mac_per_line(self):
+        entries = parse_input(
+            "HTTPS://example.test:8080/\n"
+            "0:1A:79:BD:46:32\n"
+            "00:1A:79:B0:AE:59\n"
+            "unused metadata"
+        )
+
+        self.assertEqual(len(entries), 2)
+        self.assertEqual(
+            [(entry.portal, entry.mac) for entry in entries],
+            [
+                ("HTTPS://example.test:8080", "00:1A:79:BD:46:32"),
+                ("HTTPS://example.test:8080", "00:1A:79:B0:AE:59"),
+            ],
+        )
+
     def test_block_format_ignores_unused_fields(self):
         entries = parse_input(
             "Portal: http://example.test\n"

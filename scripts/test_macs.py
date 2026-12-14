@@ -135,7 +135,8 @@ def _parse_simple_format(text: str) -> list[MacEntry]:
 
     portal = ""
     mac_lines = lines
-    if lines[0].startswith("http"):
+    first_line_url = urlparse(lines[0])
+    if first_line_url.scheme.lower() in {"http", "https"} and first_line_url.netloc:
         portal = lines[0].rstrip("/")
         mac_lines = lines[1:]
 
