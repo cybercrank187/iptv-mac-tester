@@ -160,5 +160,14 @@
     "reason": "OK - 1549 Kanaele, Stream bestaetigt abspielbar",
     "channel_count": 1549,
     "thumbnail": "thumbnails/7da80f14ca3d986c.jpg"
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:1D:12:72",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 12019,
+    "thumbnail": "thumbnails/19fb6a8d44c3b019.jpg"
   }
 ]
