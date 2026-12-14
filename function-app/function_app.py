@@ -8,7 +8,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 import azure.functions as func
-from azure.identity import ManagedIdentityCredential
+from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobServiceClient
 
 
@@ -73,6 +73,16 @@ def validate_mac_text(text: str) -> tuple[bool, str]:
     if mac_count > 1000:
         return False, "Eine Liste darf maximal 1000 MAC-Adressen enthalten."
     return True, ""
+
+
+@app.route(route="health", methods=["GET"])
+def health(req: func.HttpRequest) -> func.HttpResponse:
+    headers = cors_headers(req)
+    return func.HttpResponse(
+        '{"status":"ok"}',
+        status_code=200,
+        headers={**headers, "Content-Type": "application/json"},
+    )
 
 
 @app.route(route="upload", methods=["POST", "OPTIONS"])
@@ -144,7 +154,7 @@ def upload(req: func.HttpRequest) -> func.HttpResponse:
     blob_name = f"incoming/{now.strftime('%Y/%m/%d')}/{upload_id}.txt"
 
     try:
-        credential = ManagedIdentityCredential()
+        credential = DefaultAzureCredential()
         blob_service = BlobServiceClient(
             account_url=f"https://{account_name}.blob.core.windows.net",
             credential=credential,
