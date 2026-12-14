@@ -3,7 +3,6 @@ const ADMIN_CODE = '00001212';
 const ADMIN_AUTH_KEY = 'admin_auth';
 const DARK_MODE_KEY = 'dark_mode';
 const RESULTS_URL = 'results/pool.json';
-const LAST_RUN_URL = 'results/last_run.json';
 
 // ===== DOM =====
 const tabBtns = document.querySelectorAll('.tab-btn');
@@ -29,6 +28,7 @@ const refreshBtn = document.getElementById('refreshBtn');
 
 const poolLockedSection = document.getElementById('poolLockedSection');
 const poolAuthSection = document.getElementById('poolAuthSection');
+const poolStatus = document.getElementById('poolStatus');
 const unlockPoolBtn = document.getElementById('unlockPoolBtn');
 const poolDownloadCount = document.getElementById('poolDownloadCount');
 const downloadPoolBtn = document.getElementById('downloadPoolBtn');
@@ -38,7 +38,8 @@ const macFile = document.getElementById('macFile');
 const macList = document.getElementById('macList');
 const submitMacListBtn = document.getElementById('submitMacListBtn');
 
-let allResults = [];
+let currentResults = [];
+let adminPoolResults = [];
 let uploadStatusTimer = null;
 
 // ===== MAC-LISTEN OHNE REPOSITORY-SCHREIBRECHT EINREICHEN =====
@@ -70,6 +71,8 @@ submitMacListBtn.addEventListener('click', async () => {
 
     submitMacListBtn.disabled = true;
     submitMacListBtn.textContent = '⏳ Liste wird sicher hochgeladen...';
+    clearCurrentResults();
+    runStatus.textContent = '⏳ Liste wird sicher hochgeladen...';
     try {
         const response = await fetch(endpoint, {
             method: 'POST',
@@ -109,18 +112,27 @@ async function pollUploadResult(uploadId) {
             if (!response.ok) throw new Error(`Status HTTP ${response.status}`);
 
             const status = await response.json();
+            if (!Array.isArray(status.working) || !Number.isFinite(status.tested)) {
+                throw new Error('Ungueltige Antwort vom Testdienst');
+            }
             clearInterval(uploadStatusTimer);
             uploadStatusTimer = null;
 
-            if (!status.working || status.working.length === 0) {
+            currentResults = status.working;
+            statWorking.textContent = String(currentResults.length);
+            statTotal.textContent = String(status.tested);
+            statDate.textContent = new Date().toLocaleString('de-DE');
+            renderResults();
+
+            if (currentResults.length === 0) {
                 runStatus.innerHTML = `❌ Test abgeschlossen: <strong>0 von ${status.tested} Eintraegen funktionieren</strong>.`;
                 return;
             }
 
-            runStatus.innerHTML = `✅ Test abgeschlossen: <strong>${status.working.length} von ${status.tested} Eintraegen funktionieren</strong>.`;
+            runStatus.innerHTML = `✅ Test abgeschlossen: <strong>${currentResults.length} von ${status.tested} Eintraegen funktionieren</strong>.`;
             const uploadResultList = document.createElement('div');
             uploadResultList.className = 'upload-result-list';
-            status.working.forEach(result => {
+            currentResults.forEach(result => {
                 const item = document.createElement('div');
                 item.className = 'result-item';
 
@@ -162,7 +174,7 @@ async function pollUploadResult(uploadId) {
             });
             runStatus.appendChild(uploadResultList);
 
-            const workingText = status.working
+            const workingText = currentResults
                 .map(r => `${r.mac}|${r.portal}|${r.runtime_days || 0}`)
                 .join('\n');
             const txtDownload = document.createElement('button');
@@ -177,7 +189,7 @@ async function pollUploadResult(uploadId) {
             jsonDownload.style.marginTop = '12px';
             jsonDownload.textContent = '📥 Als JSON herunterladen';
             jsonDownload.addEventListener('click', () =>
-                downloadFile(JSON.stringify(status.working, null, 2), `tested_mac_results_${uploadId}.json`, 'application/json;charset=utf-8')
+                downloadFile(JSON.stringify(currentResults, null, 2), `tested_mac_results_${uploadId}.json`, 'application/json;charset=utf-8')
             );
             runStatus.appendChild(document.createElement('br'));
             runStatus.appendChild(txtDownload);
@@ -208,7 +220,7 @@ tabBtns.forEach(btn => {
         document.getElementById(tabName).classList.add('active');
 
         if (tabName === 'pool') updatePoolView();
-        if (tabName === 'results') loadResults();
+        if (tabName === 'results') renderResults();
     });
 });
 
@@ -232,6 +244,7 @@ function updatePoolView() {
     if (isAdminAuth()) {
         poolLockedSection.style.display = 'none';
         poolAuthSection.style.display = 'block';
+        loadAdminPool();
     } else {
         poolLockedSection.style.display = 'flex';
         poolAuthSection.style.display = 'none';
@@ -253,33 +266,29 @@ logoutBtn.addEventListener('click', () => {
     updatePoolView();
 });
 
-// ===== RESULTS LADEN (aus results/working.json im selben Repo - same-origin, kein CORS-Problem) =====
-async function loadResults() {
-    resultsList.innerHTML = '<div class="result-empty">⏳ Lade Ergebnisse...</div>';
+async function loadAdminPool() {
+    adminPoolResults = [];
+    downloadPoolBtn.disabled = true;
+    downloadPoolJsonBtn.disabled = true;
+    poolStatus.textContent = '⏳ Lade gespeicherten Admin-Pool...';
     try {
-        const [resultsResp, lastRunResp] = await Promise.all([
-            fetch(RESULTS_URL + '?t=' + Date.now()),
-            fetch(LAST_RUN_URL + '?t=' + Date.now())
-        ]);
-
-        allResults = resultsResp.ok ? await resultsResp.json() : [];
-        const lastRun = lastRunResp.ok ? await lastRunResp.json() : null;
-
-        statWorking.textContent = allResults.length;
-        statTotal.textContent = lastRun ? lastRun.total_tested : '–';
-        statDate.textContent = lastRun && lastRun.timestamp
-            ? new Date(lastRun.timestamp).toLocaleString('de-DE')
-            : 'noch kein Lauf';
-        renderResults();
+        const response = await fetch(RESULTS_URL + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Pool HTTP ${response.status}`);
+        const pool = await response.json();
+        if (!Array.isArray(pool)) throw new Error('Ungueltiges Pool-Format');
+        adminPoolResults = pool;
+        poolStatus.textContent = `${pool.length} gespeicherte Eintraege im Admin-Pool`;
+        downloadPoolBtn.disabled = pool.length === 0;
+        downloadPoolJsonBtn.disabled = pool.length === 0;
     } catch (err) {
-        resultsList.innerHTML = `<div class="result-empty">❌ Fehler beim Laden: ${err.message}</div>`;
+        poolStatus.textContent = `❌ Admin-Pool konnte nicht geladen werden: ${err.message}`;
     }
 }
 
 function getFiltered() {
     const minRuntime = parseInt(filterRuntime.value) || 0;
     const minChannels = parseInt(filterChannels.value) || 0;
-    return allResults.filter(r =>
+    return currentResults.filter(r =>
         (r.runtime_days || 0) >= minRuntime &&
         (r.channel_count || 0) >= minChannels
     );
@@ -288,11 +297,11 @@ function getFiltered() {
 function renderResults() {
     const filtered = getFiltered();
 
-    filterInfo.textContent = `🔽 ${filtered.length} von ${allResults.length} MACs entsprechen den Filtern`;
+    filterInfo.textContent = `🔽 ${filtered.length} von ${currentResults.length} MACs entsprechen den Filtern`;
 
     resultsList.innerHTML = '';
     if (filtered.length === 0) {
-        resultsList.innerHTML = '<div class="result-empty">Keine funktionierenden MACs gefunden (oder noch kein Test gelaufen)</div>';
+        resultsList.innerHTML = '<div class="result-empty">Noch keine Ergebnisse für den aktuellen Test.</div>';
         return;
     }
 
@@ -336,11 +345,19 @@ downloadJsonBtn.addEventListener('click', () => {
     );
 });
 
-refreshBtn.addEventListener('click', loadResults);
+function clearCurrentResults() {
+    currentResults = [];
+    statWorking.textContent = '0';
+    statTotal.textContent = '–';
+    statDate.textContent = 'noch kein Lauf';
+    renderResults();
+}
+
+refreshBtn.addEventListener('click', clearCurrentResults);
 
 function getRandomPoolSelection() {
-    const count = Math.min(parseInt(poolDownloadCount.value) || 50, allResults.length);
-    const shuffled = [...allResults].sort(() => Math.random() - 0.5).slice(0, count);
+    const count = Math.min(parseInt(poolDownloadCount.value) || 50, adminPoolResults.length);
+    const shuffled = [...adminPoolResults].sort(() => Math.random() - 0.5).slice(0, count);
     return shuffled;
 }
 
@@ -374,4 +391,4 @@ function downloadFile(content, filename, type) {
 }
 
 // ===== INIT =====
-loadResults();
+clearCurrentResults();
