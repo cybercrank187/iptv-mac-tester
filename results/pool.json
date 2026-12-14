@@ -133,5 +133,32 @@
     "reason": "OK - 2272 Kanaele, Stream bestaetigt abspielbar",
     "channel_count": 2272,
     "thumbnail": "thumbnails/2a27edb9035f25c0.jpg"
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:49:5D",
+    "runtime_days": 30,
+    "working": true,
+    "reason": "OK - 8302 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 8302,
+    "thumbnail": "thumbnails/bfea46f1c0ef4bf2.jpg"
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:4F:96",
+    "runtime_days": 27,
+    "working": true,
+    "reason": "OK - 13853 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 13853,
+    "thumbnail": "thumbnails/7049f03d00c7c527.jpg"
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BF:9C:28",
+    "runtime_days": 33,
+    "working": true,
+    "reason": "OK - 1549 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 1549,
+    "thumbnail": "thumbnails/7da80f14ca3d986c.jpg"
   }
 ]
