@@ -35,6 +35,24 @@ Die Windows- und macOS-Desktop-Apps oeffnen die veroeffentlichte PWA in einem
 sicheren Desktop-Fenster. Fuer Uploads und Live-Tests ist weiterhin eine
 Internetverbindung erforderlich.
 
+## Downloads
+
+Die gebauten Pakete stehen in den [GitHub Releases](https://github.com/cybercrank187/iptv-mac-tester/releases/latest):
+
+- [Windows-Installer fuer 64-Bit-Windows](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-windows-setup-1.0.0.exe) – deutschsprachiger Inno-Setup-Installer mit Deinstallation
+- [macOS DMG fuer Intel](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-macos-x64-1.0.0.dmg)
+- [macOS DMG fuer Apple Silicon](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-macos-arm64-1.0.0.dmg)
+- [macOS ZIP fuer Intel](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-macos-x64-1.0.0.zip)
+- [macOS ZIP fuer Apple Silicon](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-macos-arm64-1.0.0.zip)
+- [Signierte Android-APK fuer Huawei/AppGallery-Tests](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-huawei-signed-1.0.0.apk) – Paket-ID `io.github.cybercrank187.twa`, Android 7.0 oder neuer; Signatur geprueft. Vor einer AppGallery-Einreichung auf Huawei-Geraeten testen
+- [iOS-Xcode-Projekt von PWABuilder](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-ios-xcode-project-1.0.0.zip) – Quellprojekt, keine installierbare IPA; benoetigt macOS und Xcode
+- [Komplettpaket fuer Entwickler](https://github.com/cybercrank187/iptv-mac-tester/releases/latest/download/iptv-mac-tester-developer-package-1.0.0.zip) – Projektdateien, Anleitung und App-Pakete gebuendelt
+
+Die direkten Windows- und macOS-Installationspakete sind derzeit nicht signiert.
+Die iOS-Datei ist ein Xcode-Projekt und wurde weder von Apple signiert noch
+freigegeben. Eine genaue Anleitung fuer Geraetetests und die App-Store-Einreichung
+steht in [docs/ios-app-store-guide.md](docs/ios-app-store-guide.md).
+
 Mit Node.js lassen sich die Pakete lokal bauen:
 
 ```text
