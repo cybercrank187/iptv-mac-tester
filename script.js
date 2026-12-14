@@ -99,8 +99,8 @@ submitMacListBtn.addEventListener('click', async () => {
         macList.focus();
         return;
     }
-    if (list.length > 12000) {
-        alert('Die Liste ist zu lang fuer einen GitHub-Testauftrag. Bitte teile sie in kleinere Listen auf.');
+    if (new TextEncoder().encode(list).length > 1048576) {
+        alert('Der Text darf maximal 1 MiB (1.048.576 Bytes) gross sein. Bitte kuerze ihn.');
         return;
     }
     const endpoint = window.MAC_UPLOAD_ENDPOINT;
@@ -166,7 +166,7 @@ async function pollUploadResult(uploadId) {
 
             if (status.status === 'error') {
                 runStatus.textContent = status.reason === 'no_valid_entries'
-                    ? '❌ Keine gueltigen MAC-Eintraege gefunden. Bitte Eingabeformat pruefen.'
+                    ? '❌ Keine gueltigen MAC-Eintraege gefunden. Portal-URL und MAC-Adressen pruefen; bei mehreren Links die Portal-URL mit Portal: kennzeichnen.'
                     : '❌ Der Test konnte nicht abgeschlossen werden.';
                 return;
             }

@@ -129,7 +129,7 @@ resource functionApp 'Microsoft.Web/sites@2023-12-01' = {
         }
         {
           name: 'MAX_UPLOAD_BYTES'
-          value: '12000'
+          value: '1048576'
         }
       ]
     }

@@ -3,7 +3,7 @@
 IPTV MAC/Portal Tester - echter Stalker/Ministra Handshake-Test.
 Laeuft serverseitig (lokal oder in GitHub Actions) - keine Browser-Limits (CORS/Mixed-Content).
 
-Parst zwei Eingabeformate automatisch:
+Parst mehrere Eingabeformate automatisch:
   1) Block-Format (z.B. IPTV Scanner Framework "Hits" Dateien):
        Portal: http://host
        Port: 8080
@@ -14,6 +14,7 @@ Parst zwei Eingabeformate automatisch:
        http://host:port
        00:1A:79:XX:XX:XX
        00:1A:79:YY:YY:YY
+  3) Freitext mit einer Portal-URL und einer oder mehreren MAC-Adressen.
 
 Testet jeden Eintrag per echtem Stalker-Handshake (portal.php) und meldet
 nur Eintraege, bei denen das Portal ein gueltiges Profil fuer die MAC liefert.
@@ -29,7 +30,7 @@ import hashlib
 import subprocess
 import argparse
 from dataclasses import dataclass, asdict
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlunparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
@@ -44,6 +45,13 @@ RETRY_BACKOFF_SECONDS = 2
 THUMBNAIL_TIMEOUT_SECONDS = 20
 NORMAL_CANDIDATES = 3
 INTENSIVE_CANDIDATES = 15
+MAC_PATTERN = re.compile(
+    r"(?<![0-9A-Za-z:])(?:"
+    r"(?:[0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2}"
+    r"|(?:[0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}"
+    r")(?![0-9A-Za-z:])"
+)
+URL_PATTERN = re.compile(r"https?://[^\s<>\"'|]+", re.IGNORECASE)
 
 
 def _spread_indices(n: int, count: int) -> list[int]:
@@ -66,19 +74,56 @@ class MacEntry:
 
 
 def _normalize_mac(value: str) -> str | None:
-    octets = value.split(":")
+    octets = value.replace("-", ":").split(":")
     if len(octets) != 6 or any(not re.fullmatch(r"[0-9A-Fa-f]{1,2}", octet) for octet in octets):
         return None
     return ":".join(octet.zfill(2).upper() for octet in octets)
 
 
 def parse_input(text: str) -> list[MacEntry]:
-    """Erkennt automatisch Block-Format oder Einfach-Format."""
-    if "Portal:" in text and "MAC:" in text:
-        return _parse_block_format(text)
-    if "|" in text:
-        return _parse_pipe_format(text)
-    return _parse_simple_format(text)
+    """Erkennt strukturierte Listen und Freitext mit eindeutiger Portal-URL."""
+    mac_matches = list(MAC_PATTERN.finditer(text))
+    if not mac_matches:
+        return []
+
+    pipe_entries = _parse_pipe_format(text)
+    if (len(pipe_entries) == len(mac_matches)
+            and all(not any(char.isspace() for char in entry.portal) for entry in pipe_entries)):
+        return pipe_entries
+
+    if re.search(r"(?m)^\s*Portal:", text) and re.search(r"(?m)^\s*MAC:", text):
+        block_entries = _parse_block_format(text)
+        if len(block_entries) == len(mac_matches):
+            return block_entries
+
+    urls = []
+    labeled_urls = []
+    for match in URL_PATTERN.finditer(text):
+        url = match.group().rstrip(".,;:!?)]}>").rstrip("/")
+        try:
+            parsed = urlparse(url)
+            if not parsed.hostname or (parsed.port is not None and not 0 < parsed.port <= 65535):
+                continue
+        except ValueError:
+            continue
+        urls.append(url)
+        if re.search(r"\bportal(?:\s*[- ]?\s*(?:url|adresse|link))?\s*[:=]\s*$",
+                     text[:match.start()], re.IGNORECASE):
+            labeled_urls.append(url)
+
+    distinct_urls = list(dict.fromkeys(urls))
+    if not distinct_urls:
+        return _parse_simple_format(text)
+    if len(distinct_urls) > 1:
+        distinct_urls = list(dict.fromkeys(labeled_urls))
+        if len(distinct_urls) != 1:
+            return []
+
+    return [
+        MacEntry(portal=distinct_urls[0], mac=mac)
+        for match in mac_matches
+        if (mac := _normalize_mac(match.group()))
+    ]
 
 
 def _parse_pipe_format(text: str) -> list[MacEntry]:
@@ -106,25 +151,30 @@ def _parse_block_format(text: str) -> list[MacEntry]:
     for block in blocks:
         portal_m = re.search(r"Portal:\s*(\S+)", block)
         port_m = re.search(r"Port:\s*(\d+)", block)
-        mac_m = re.search(r"MAC:\s*((?:[0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2})", block)
+        mac_matches = re.finditer(r"MAC:\s*(" + MAC_PATTERN.pattern + r")", block)
         runtime_m = re.search(r"Laufzeit:.*?(\d+)\s*Tage", block)
 
-        if not (portal_m and mac_m):
+        if not portal_m:
             continue
 
-        mac = _normalize_mac(mac_m.group(1))
-        if not mac:
+        portal = portal_m.group(1).rstrip(".,;:!?)]}>").rstrip("/")
+        parsed_portal = urlparse(portal)
+        try:
+            existing_port = parsed_portal.port
+        except ValueError:
             continue
-        portal = portal_m.group(1).rstrip("/")
-        port = port_m.group(1) if port_m else "80"
-        if ":" not in portal.split("//", 1)[-1]:
-            portal = f"{portal}:{port}"
+        port = port_m.group(1) if port_m else ("80" if parsed_portal.scheme.lower() == "http" else None)
+        if port and existing_port is None and parsed_portal.netloc:
+            portal = urlunparse(parsed_portal._replace(netloc=f"{parsed_portal.netloc}:{port}"))
 
-        entries.append(MacEntry(
-            portal=portal,
-            mac=mac,
-            runtime_days=int(runtime_m.group(1)) if runtime_m else 0,
-        ))
+        for mac_match in mac_matches:
+            mac = _normalize_mac(mac_match.group(1))
+            if mac:
+                entries.append(MacEntry(
+                    portal=portal,
+                    mac=mac,
+                    runtime_days=int(runtime_m.group(1)) if runtime_m else 0,
+                ))
     return entries
 
 

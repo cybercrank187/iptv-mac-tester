@@ -130,7 +130,7 @@
             {"name": "AzureWebJobsStorage__credential", "value": "managedidentity"},
             {"name": "STORAGE_ACCOUNT_NAME", "value": "[variables('storageName')]"},
             {"name": "INCOMING_CONTAINER", "value": "incoming"},
-            {"name": "MAX_UPLOAD_BYTES", "value": "12000"}
+            {"name": "MAX_UPLOAD_BYTES", "value": "1048576"}
           ]
         }
       }

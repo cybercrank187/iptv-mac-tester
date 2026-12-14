@@ -14,7 +14,14 @@ from azure.storage.blob import BlobServiceClient
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
-MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", "12000"))
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", "1048576"))
+MAX_MAC_COUNT = 100
+MAC_PATTERN = re.compile(
+    r"(?<![0-9A-Za-z:])(?:"
+    r"(?:[0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2}"
+    r"|(?:[0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}"
+    r")(?![0-9A-Za-z:])"
+)
 RATE_WINDOW_SECONDS = 3600
 RATE_LIMIT = 5
 _rate_lock = threading.Lock()
@@ -67,11 +74,11 @@ def validate_mac_text(text: str) -> tuple[bool, str]:
         return False, f"Die Liste darf maximal {MAX_UPLOAD_BYTES} Bytes gross sein."
     if text.count("\x00") > 0:
         return False, "Ungultige Zeichen in der Liste."
-    mac_count = len(re.findall(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2}(?![0-9A-Fa-f:])", text))
+    mac_count = sum(1 for _ in MAC_PATTERN.finditer(text))
     if mac_count == 0:
         return False, "Keine gueltige MAC-Adresse gefunden."
-    if mac_count > 1000:
-        return False, "Eine Liste darf maximal 1000 MAC-Adressen enthalten."
+    if mac_count > MAX_MAC_COUNT:
+        return False, f"Eine Liste darf maximal {MAX_MAC_COUNT} MAC-Adressen enthalten."
     return True, ""
 
 

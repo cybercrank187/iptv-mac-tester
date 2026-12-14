@@ -3,7 +3,7 @@
   "extensions": {
     "http": {
       "routePrefix": "api",
-      "maxRequestBodySize": 12000
+      "maxRequestBodySize": 1048576
     }
   },
   "cors": {

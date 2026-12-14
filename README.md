@@ -28,6 +28,20 @@ Unterstuetzte Formate:
 - Einfaches Format: erste Zeile Portal, danach eine MAC-Adresse pro Zeile
 - Block-Format aus IPTV-Scanner-Hits-Dateien
 - Pipe-Format: `MAC|Portal|Laufzeit`
+- Freitext, z.B. eine Provider-E-Mail mit einer HTTP(S)-Portal-URL und einer
+  oder mehreren MAC-Adressen (mit Doppelpunkt oder Bindestrich). Bei mehreren
+  unterschiedlichen Links die Portal-Adresse mit `Portal:` kennzeichnen oder
+  die anderen Links entfernen; sonst ist die Zuordnung nicht eindeutig.
+
+Der gesamte eingefuegte Text wird zum Upload-Dienst gesendet und dort
+gespeichert. Entferne daher vorher Informationen, die nicht hochgeladen
+werden sollen. Ein Upload darf maximal 1 MiB (1.048.576 UTF-8-Bytes) und
+100 MAC-Adressen enthalten. Beim Einfuegen wird nur Text, nicht die
+Bilddatei selbst, uebernommen.
+
+Bei einer bestehenden Azure Function App muss neben dem Code auch die
+App-Einstellung `MAX_UPLOAD_BYTES` auf `1048576` aktualisiert werden; die
+Infrastrukturvorlagen enthalten den neuen Wert bereits.
 
 ## Desktop-Versionen
 

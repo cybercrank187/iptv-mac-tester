@@ -1,0 +1,70 @@
+import importlib.util
+import json
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import azure.functions as func
+
+
+ROOT = Path(__file__).parents[1]
+spec = importlib.util.spec_from_file_location("function_app", ROOT / "function-app" / "function_app.py")
+function_app = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(function_app)
+upload = function_app.upload.build().get_user_function()
+
+
+class UploadLimitTests(unittest.TestCase):
+    def submit(self, body):
+        request = func.HttpRequest(
+            method="POST",
+            url="/api/upload",
+            headers={"Content-Type": "text/plain; charset=utf-8"},
+            body=body,
+        )
+        with (
+            patch.object(function_app, "is_rate_limited", return_value=(False, 0)),
+            patch.dict("os.environ", {
+                "STORAGE_ACCOUNT_NAME": "test",
+                "AZURE_STORAGE_CONNECTION_STRING": "test",
+            }),
+            patch.object(function_app.BlobServiceClient, "from_connection_string") as client,
+        ):
+            response = upload(request)
+            return response, client
+
+    def test_limit_is_consistent_with_deployment_configuration(self):
+        host = json.loads((ROOT / "function-app" / "host.json").read_text())
+        template = json.loads((ROOT / "infra" / "main.json").read_text())
+        site = next(resource for resource in template["resources"] if resource["type"] == "Microsoft.Web/sites")
+        settings = {item["name"]: item["value"] for item in site["properties"]["siteConfig"]["appSettings"]}
+        self.assertEqual(function_app.MAX_UPLOAD_BYTES, 1048576)
+        self.assertEqual(host["extensions"]["http"]["maxRequestBodySize"], 1048576)
+        self.assertEqual(settings["MAX_UPLOAD_BYTES"], "1048576")
+
+    def test_large_utf8_text_at_byte_limit_is_uploaded(self):
+        prefix = "MAC 00-1A-79-BD-46-32\n".encode()
+        body = prefix + "ä".encode() * ((1048576 - len(prefix)) // 2)
+        body += b"x" * (1048576 - len(body))
+        response, client = self.submit(body)
+        self.assertEqual(response.status_code, 201)
+        client.return_value.get_container_client.return_value.upload_blob.assert_called_once()
+
+    def test_text_over_byte_limit_is_rejected(self):
+        body = b"00:1A:79:BD:46:32\n" + b"x" * 1048576
+        response, client = self.submit(body)
+        self.assertEqual(response.status_code, 413)
+        client.assert_not_called()
+
+    def test_100_macs_accepted_and_101_rejected(self):
+        body = b"00:1A:79:BD:46:32\n" * 100
+        response, _ = self.submit(body)
+        self.assertEqual(response.status_code, 201)
+        response, client = self.submit(body + b"00-1A-79-BD-46-33\n")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("100 MAC-Adressen", response.get_body().decode())
+        client.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
