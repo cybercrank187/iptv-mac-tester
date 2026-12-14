@@ -63,7 +63,6 @@ class MacEntry:
     portal: str
     mac: str
     runtime_days: int = 0
-    playlist: str = ""
 
 
 def _normalize_mac(value: str) -> str | None:
@@ -109,7 +108,6 @@ def _parse_block_format(text: str) -> list[MacEntry]:
         port_m = re.search(r"Port:\s*(\d+)", block)
         mac_m = re.search(r"MAC:\s*((?:[0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2})", block)
         runtime_m = re.search(r"Laufzeit:.*?(\d+)\s*Tage", block)
-        playlist_m = re.search(r"Playlist:\s*(\S+)", block)
 
         if not (portal_m and mac_m):
             continue
@@ -126,7 +124,6 @@ def _parse_block_format(text: str) -> list[MacEntry]:
             portal=portal,
             mac=mac,
             runtime_days=int(runtime_m.group(1)) if runtime_m else 0,
-            playlist=playlist_m.group(1) if playlist_m else "",
         ))
     return entries
 
