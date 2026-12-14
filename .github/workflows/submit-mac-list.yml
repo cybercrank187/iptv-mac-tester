@@ -42,7 +42,7 @@ jobs:
       - name: Run submitted MAC list
         env:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
-        run: python scripts/test_macs.py "/tmp/mac-list-${ISSUE_NUMBER}.txt" -o results -w 5
+        run: python scripts/test_macs.py "/tmp/mac-list-${ISSUE_NUMBER}.txt" -o results -w 5 --discard-thumbnails
 
       - name: Commit results
         run: |

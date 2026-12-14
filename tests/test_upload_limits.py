@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlsplit
 
 import azure.functions as func
 
@@ -13,6 +14,8 @@ spec = importlib.util.spec_from_file_location("function_app", ROOT / "function-a
 function_app = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(function_app)
 upload = function_app.upload.build().get_user_function()
+thumbnail_test_route = function_app.thumbnail_test.build().get_user_function()
+thumbnail_route = function_app.thumbnail.build().get_user_function()
 
 
 class UploadLimitTests(unittest.TestCase):
@@ -43,6 +46,13 @@ class UploadLimitTests(unittest.TestCase):
         self.assertEqual(function_app.MAX_UPLOAD_BYTES, 1048576)
         self.assertEqual(host["extensions"]["http"]["maxRequestBodySize"], 1048576)
         self.assertEqual(settings["MAX_UPLOAD_BYTES"], "1048576")
+        lifecycle = next(
+            resource for resource in template["resources"]
+            if resource["type"] == "Microsoft.Storage/storageAccounts/managementPolicies"
+        )
+        prefixes = lifecycle["properties"]["policy"]["rules"][0]["definition"]["filters"]["prefixMatch"]
+        self.assertIn("incoming/incoming/", prefixes)
+        self.assertIn("submissions/", prefixes)
 
     def test_large_utf8_text_at_byte_limit_is_uploaded(self):
         prefix = "MAC 00-1A-79-BD-46-32\n".encode()
@@ -115,9 +125,133 @@ class DispatchTests(unittest.TestCase):
                 self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
                 self.assertEqual(urlopen.call_args.kwargs["timeout"], 10)
 
+    def test_thumbnail_dispatch_includes_upload_id(self):
+        with (
+            patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": "test-token"}),
+            patch.object(function_app, "urlopen") as urlopen,
+        ):
+            urlopen.return_value.__enter__.return_value.status = 204
+            self.assertTrue(function_app.start_thumbnail_processing("a" * 32))
+        request = urlopen.call_args.args[0]
+        self.assertEqual(json.loads(request.data), {
+            "ref": "main",
+            "inputs": {"thumbnail_upload_id": "a" * 32},
+        })
+
     def test_missing_token_and_dispatch_errors_are_reported(self):
         with patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": ""}):
             self.assertFalse(function_app.start_upload_processing())
+
+
+class ThumbnailRouteTests(unittest.TestCase):
+    def request(self, method, url):
+        return func.HttpRequest(
+            method=method,
+            url=url,
+            headers={"Origin": "https://cybercrank187.github.io"},
+            params={key: values[0] for key, values in parse_qs(urlsplit(url).query).items()},
+            body=b"",
+        )
+
+    def test_post_starts_image_job_for_completed_upload(self):
+        upload_id = "a" * 32
+        payload = {
+            "status": "complete",
+            "working": [{"mac": "00:1A:79:00:00:01", "portal": "https://portal.example"}],
+        }
+        status_blob = Mock()
+        status_blob.download_blob.return_value.readall.return_value = json.dumps(payload).encode()
+        submissions = Mock()
+        submissions.get_blob_client.return_value = status_blob
+        with (
+            patch.dict("os.environ", {"AZURE_STORAGE_CONNECTION_STRING": "test"}),
+            patch.object(function_app.BlobServiceClient, "from_connection_string") as client,
+            patch.object(function_app, "start_thumbnail_processing", return_value=True) as dispatch,
+        ):
+            client.return_value.get_container_client.return_value = submissions
+            response = thumbnail_test_route(
+                self.request("POST", f"/api/thumbnail-test?id={upload_id}")
+            )
+
+        self.assertEqual(response.status_code, 202)
+        dispatch.assert_called_once_with(upload_id)
+        saved = json.loads(status_blob.upload_blob.call_args.args[0])
+        self.assertEqual(saved["thumbnailTestStatus"], "processing")
+        self.assertFalse(saved["working"][0]["thumbnailAvailable"])
+
+    def test_thumbnail_route_deletes_image_after_reading_it(self):
+        upload_id = "a" * 32
+        thumbnail_name = "thumbnails/0123456789abcdef.jpg"
+        payload = {
+            "status": "complete",
+            "thumbnailTestStatus": "complete",
+            "working": [{"thumbnail": thumbnail_name, "thumbnailAvailable": True}],
+        }
+        submissions = Mock()
+        status_response = Mock()
+        status_response.readall.return_value = json.dumps(payload).encode()
+        submissions.download_blob.return_value = status_response
+        image_blob = submissions.get_blob_client.return_value
+        image_blob.download_blob.return_value.readall.return_value = b"jpeg"
+        with (
+            patch.dict("os.environ", {"AZURE_STORAGE_CONNECTION_STRING": "test"}),
+            patch.object(function_app.BlobServiceClient, "from_connection_string") as client,
+        ):
+            client.return_value.get_container_client.return_value = submissions
+            response = thumbnail_route(self.request(
+                "GET",
+                f"/api/thumbnail?id={upload_id}&name={thumbnail_name}",
+            ))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_body(), b"jpeg")
+        self.assertEqual(
+            submissions.get_blob_client.call_args.args[0],
+            f"thumbnails/{upload_id}/0123456789abcdef.jpg",
+        )
+        image_blob.delete_blob.assert_called_once_with()
+
+    def test_thumbnail_route_reports_deletion_failure(self):
+        upload_id = "a" * 32
+        thumbnail_name = "thumbnails/0123456789abcdef.jpg"
+        payload = {
+            "thumbnailTestStatus": "complete",
+            "working": [{"thumbnail": thumbnail_name, "thumbnailAvailable": True}],
+        }
+        submissions = Mock()
+        submissions.download_blob.return_value.readall.return_value = json.dumps(payload).encode()
+        image_blob = submissions.get_blob_client.return_value
+        image_blob.download_blob.return_value.readall.return_value = b"jpeg"
+        image_blob.delete_blob.side_effect = OSError("storage failure")
+        with (
+            patch.dict("os.environ", {"AZURE_STORAGE_CONNECTION_STRING": "test"}),
+            patch.object(function_app.BlobServiceClient, "from_connection_string") as client,
+        ):
+            client.return_value.get_container_client.return_value = submissions
+            response = thumbnail_route(self.request(
+                "GET", f"/api/thumbnail?id={upload_id}&name={thumbnail_name}",
+            ))
+        self.assertEqual(response.status_code, 503)
+
+    def test_thumbnail_route_rejects_unregistered_image(self):
+        upload_id = "a" * 32
+        payload = {"status": "complete", "thumbnailTestStatus": "complete", "working": []}
+        submissions = Mock()
+        response_data = Mock()
+        response_data.readall.return_value = json.dumps(payload).encode()
+        submissions.download_blob.return_value = response_data
+        with (
+            patch.dict("os.environ", {"AZURE_STORAGE_CONNECTION_STRING": "test"}),
+            patch.object(function_app.BlobServiceClient, "from_connection_string") as client,
+        ):
+            client.return_value.get_container_client.return_value = submissions
+            response = thumbnail_route(self.request(
+                "GET",
+                f"/api/thumbnail?id={upload_id}&name=thumbnails/0123456789abcdef.jpg",
+            ))
+
+        self.assertEqual(response.status_code, 404)
+        submissions.download_blob.assert_called_once_with(f"{upload_id}.json")
         for error in (
             HTTPError("https://example.test", 403, "forbidden", {}, None),
             URLError("unavailable"),

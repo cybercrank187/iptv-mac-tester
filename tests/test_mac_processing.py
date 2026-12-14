@@ -8,6 +8,7 @@ from unittest.mock import Mock, call, patch
 
 import requests
 
+from scripts import process_thumbnail_request
 from scripts import test_macs
 from scripts.upload_progress import wait_with_progress
 
@@ -28,6 +29,152 @@ class RetryTests(unittest.TestCase):
                         test_macs._request_with_retry(session, "https://example.test", {})
                 self.assertEqual(session.get.call_count, 3)
                 self.assertEqual(sleep.call_args_list, [call(2), call(4)])
+
+
+class StreamOnlyTests(unittest.TestCase):
+    def test_stream_only_mode_resolves_link_without_capturing_thumbnail(self):
+        class Response:
+            def __init__(self, value):
+                self.value = value
+
+            def json(self):
+                return self.value
+
+        session = Mock()
+        session.headers = {}
+        responses = [
+            Response({"js": {"token": "token"}}),
+            Response({"js": {"id": 1}}),
+            Response({"js": {"data": [{"cmd": "channel-command"}]}}),
+            Response({"js": {"cmd": "ffmpeg https://stream.example/live"}}),
+        ]
+        with (
+            patch.object(test_macs.requests, "Session", return_value=session),
+            patch.object(test_macs, "_request_with_retry", side_effect=responses) as request,
+            patch.object(test_macs, "capture_thumbnail") as capture,
+        ):
+            result = test_macs.test_mac(
+                test_macs.MacEntry("https://portal.example", "00:1A:79:00:00:01"),
+                stream_only=True,
+            )
+
+        self.assertTrue(result["working"])
+        self.assertNotIn("thumbnail", result)
+        self.assertIn("Stream-Link bestaetigt", result["reason"])
+        self.assertEqual(request.call_count, 4)
+        capture.assert_not_called()
+
+    def test_no_thumbnails_option_uses_stream_only_validation(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            input_path = root / "input.txt"
+            input_path.write_text(
+                "https://portal.example\n00:1A:79:00:00:01\n",
+                encoding="utf-8",
+            )
+            result = {
+                "portal": "https://portal.example",
+                "mac": "00:1A:79:00:00:01",
+                "runtime_days": 0,
+                "working": True,
+                "reason": "stream link",
+                "channel_count": 1,
+            }
+            args = [
+                "test_macs.py", str(input_path), "-o", str(root / "output"),
+                "--no-thumbnails",
+            ]
+            with (
+                patch.object(sys, "argv", args),
+                patch.object(test_macs, "test_mac", return_value=result) as test_mac,
+            ):
+                test_macs.main()
+
+            test_mac.assert_called_once_with(
+                test_macs.MacEntry("https://portal.example", "00:1A:79:00:00:01"),
+                None,
+                False,
+                True,
+            )
+
+
+class ThumbnailRequestTests(unittest.TestCase):
+    def test_requested_thumbnail_is_removed_after_delivery_window(self):
+        upload_id = "a" * 32
+        initial_payload = {
+            "status": "complete",
+            "thumbnailTestStatus": "processing",
+            "working": [{
+                "mac": "00:1A:79:00:00:01",
+                "portal": "https://portal.example",
+                "runtime_days": 7,
+            }],
+        }
+        status_blob = Mock()
+        status_blob.download_blob.return_value.readall.return_value = json.dumps(initial_payload).encode()
+        submissions = Mock()
+        submissions.get_blob_client.return_value = status_blob
+        service = Mock()
+        service.get_container_client.return_value = submissions
+
+        def fake_test_mac(entry, thumb_dir):
+            image = Path(thumb_dir) / "0123456789abcdef.jpg"
+            image.write_bytes(b"jpeg")
+            return {"thumbnail": "thumbnails/0123456789abcdef.jpg"}
+
+        with (
+            patch.dict("os.environ", {"AZURE_STORAGE_CONNECTION_STRING": "test"}),
+            patch.object(process_thumbnail_request.BlobServiceClient, "from_connection_string", return_value=service),
+            patch.object(process_thumbnail_request, "test_mac", side_effect=fake_test_mac),
+            patch.object(process_thumbnail_request.time, "sleep") as sleep,
+        ):
+            process_thumbnail_request.process_thumbnail_request(upload_id)
+
+        submissions.upload_blob.assert_called_once_with(
+            name=f"thumbnails/{upload_id}/0123456789abcdef.jpg",
+            data=b"jpeg",
+            overwrite=True,
+        )
+        final_payload = json.loads(status_blob.upload_blob.call_args.args[0])
+        self.assertEqual(final_payload["thumbnailTestStatus"], "complete")
+        self.assertTrue(final_payload["working"][0]["thumbnailAvailable"])
+        sleep.assert_called_once_with(process_thumbnail_request.THUMBNAIL_DELIVERY_SECONDS)
+        submissions.delete_blob.assert_called_once_with(
+            f"thumbnails/{upload_id}/0123456789abcdef.jpg"
+        )
+
+    def test_discard_mode_removes_image_after_stream_test(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            input_path = root / "input.txt"
+            input_path.write_text(
+                "https://portal.example\n00:1A:79:00:00:01\n",
+                encoding="utf-8",
+            )
+            locations = []
+
+            def fake_test(entry, thumb_dir, intensive):
+                image = Path(thumb_dir) / "0123456789abcdef.jpg"
+                image.write_bytes(b"jpeg")
+                locations.append(image)
+                return {
+                    "portal": entry.portal, "mac": entry.mac,
+                    "runtime_days": entry.runtime_days, "working": True,
+                    "reason": "stream confirmed", "thumbnail": f"thumbnails/{image.name}",
+                }
+
+            args = [
+                "test_macs.py", str(input_path), "-o", str(root / "output"),
+                "--discard-thumbnails",
+            ]
+            with patch.object(sys, "argv", args), patch.object(test_macs, "test_mac", side_effect=fake_test):
+                test_macs.main()
+
+            self.assertEqual(len(locations), 1)
+            self.assertFalse(locations[0].exists())
+            output = json.loads((root / "output" / "working.json").read_text())
+            self.assertTrue(output[0]["working"])
+            self.assertNotIn("thumbnail", output[0])
 
 
 class ReuseResultTests(unittest.TestCase):

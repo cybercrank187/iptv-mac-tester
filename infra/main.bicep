@@ -43,7 +43,7 @@ resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05
       rules: [
         {
           enabled: true
-          name: 'delete-incoming-after-one-day'
+          name: 'delete-upload-data-after-one-day'
           type: 'Lifecycle'
           definition: {
             filters: {
@@ -51,7 +51,8 @@ resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05
                 'blockBlob'
               ]
               prefixMatch: [
-                'incoming/'
+                'incoming/incoming/'
+                'submissions/'
               ]
             }
             actions: {

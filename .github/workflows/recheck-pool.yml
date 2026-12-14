@@ -32,7 +32,7 @@ jobs:
           sudo apt-get install -y ffmpeg
 
       - name: Recheck pool and prune dead MACs
-        run: python scripts/test_macs.py --recheck-pool -o results -w 3 ${{ inputs.intensive && '--intensive' || '' }}
+        run: python scripts/test_macs.py --recheck-pool -o results -w 3 --discard-thumbnails ${{ inputs.intensive && '--intensive' || '' }}
 
       - name: Commit results
         run: |

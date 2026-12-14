@@ -4,16 +4,22 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      thumbnail_upload_id:
+        description: 'Optional: abgeschlossenen Upload fuer Bildtests nachpruefen'
+        required: false
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: process-mac-uploads
+  group: ${{ github.event.inputs.thumbnail_upload_id && format('thumbnail-{0}', github.event.inputs.thumbnail_upload_id) || 'process-mac-uploads' }}
   cancel-in-progress: false
 
 jobs:
   process-uploads:
+    if: github.event_name == 'schedule' || github.event.inputs.thumbnail_upload_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -28,8 +34,6 @@ jobs:
       - name: Install dependencies
         run: |
           pip install requests
-          sudo apt-get update -y
-          sudo apt-get install -y ffmpeg
           pip install azure-storage-blob
 
       - name: Download and process uploaded lists
@@ -72,7 +76,7 @@ jobs:
               progress_file = result_dir / "progress.json"
               process = subprocess.Popen(
                   ["python", "scripts/test_macs.py", str(local), "-o", str(result_dir), "-w", "8",
-                   "--progress-file", str(progress_file)],
+                   "--progress-file", str(progress_file), "--no-thumbnails"],
               )
               def publish_progress(progress):
                   started = progress.pop("startedMonotonic")
@@ -128,3 +132,30 @@ jobs:
           git add results/
           git diff --staged --quiet || git commit -m "Update test results from Azure uploads"
           git push
+
+  process-thumbnails:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.thumbnail_upload_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install requests azure-storage-blob
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
+
+      - name: Capture requested thumbnails
+        env:
+          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+          THUMBNAIL_UPLOAD_ID: ${{ inputs.thumbnail_upload_id }}
+        run: python -m scripts.process_thumbnail_request "$THUMBNAIL_UPLOAD_ID"

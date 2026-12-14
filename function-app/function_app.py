@@ -12,6 +12,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 import azure.functions as func
+from azure.core.exceptions import ResourceNotFoundError
 from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobServiceClient
 
@@ -45,7 +46,7 @@ def cors_headers(req: func.HttpRequest) -> dict:
     if origin:
         headers.update({
             "Access-Control-Allow-Origin": origin,
-            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
             "Access-Control-Allow-Headers": "Content-Type",
             "Vary": "Origin",
         })
@@ -87,15 +88,26 @@ def validate_mac_text(text: str) -> tuple[bool, str]:
 
 
 def start_upload_processing() -> bool:
+    return dispatch_workflow()
+
+
+def start_thumbnail_processing(upload_id: str) -> bool:
+    return dispatch_workflow({"thumbnail_upload_id": upload_id})
+
+
+def dispatch_workflow(inputs: dict | None = None) -> bool:
     token = os.getenv("GITHUB_DISPATCH_TOKEN", "")
     if not token:
         logging.error("Sofortstart nicht eingerichtet: GITHUB_DISPATCH_TOKEN fehlt.")
         return False
 
+    payload = {"ref": "main"}
+    if inputs:
+        payload["inputs"] = inputs
     request = Request(
         "https://api.github.com/repos/cybercrank187/iptv-mac-tester/"
         "actions/workflows/process-azure-uploads.yml/dispatches",
-        data=json.dumps({"ref": "main"}).encode("utf-8"),
+        data=json.dumps(payload).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json",
@@ -176,6 +188,121 @@ def status(req: func.HttpRequest) -> func.HttpResponse:
             status_code=503,
             headers={**headers, "Content-Type": "application/json"},
         )
+
+
+@app.route(route="thumbnail-test", methods=["POST", "OPTIONS"])
+def thumbnail_test(req: func.HttpRequest) -> func.HttpResponse:
+    headers = cors_headers(req)
+    if req.method == "OPTIONS":
+        return func.HttpResponse(status_code=204, headers=headers)
+
+    upload_id = req.params.get("id", "")
+    if not re.fullmatch(r"[0-9a-f]{32}", upload_id):
+        return func.HttpResponse(
+            '{"status":"invalid"}',
+            status_code=400,
+            headers={**headers, "Content-Type": "application/json"},
+        )
+
+    try:
+        blob_service = get_blob_service()
+        submissions = blob_service.get_container_client("submissions")
+        status_blob = submissions.get_blob_client(f"{upload_id}.json")
+        try:
+            payload = json.loads(status_blob.download_blob().readall())
+        except Exception:
+            return func.HttpResponse(
+                '{"status":"not_found"}',
+                status_code=404,
+                headers={**headers, "Content-Type": "application/json"},
+            )
+
+        if payload.get("status") != "complete" or not payload.get("working"):
+            return func.HttpResponse(
+                '{"status":"not_ready"}',
+                status_code=409,
+                headers={**headers, "Content-Type": "application/json"},
+            )
+
+        if payload.get("thumbnailTestStatus") in ("processing", "complete"):
+            status_code = 200 if payload["thumbnailTestStatus"] == "complete" else 202
+            return func.HttpResponse(
+                json.dumps({"status": payload["thumbnailTestStatus"]}),
+                status_code=status_code,
+                headers={**headers, "Content-Type": "application/json"},
+            )
+
+        payload["thumbnailTestStatus"] = "processing"
+        payload["thumbnailTested"] = 0
+        payload.pop("thumbnailTestReason", None)
+        for result in payload["working"]:
+            result.pop("thumbnail", None)
+            result["thumbnailAvailable"] = False
+        status_blob.upload_blob(json.dumps(payload, ensure_ascii=False), overwrite=True)
+
+        if not start_thumbnail_processing(upload_id):
+            payload["thumbnailTestStatus"] = "error"
+            payload["thumbnailTestReason"] = "dispatch_failed"
+            status_blob.upload_blob(json.dumps(payload, ensure_ascii=False), overwrite=True)
+            return func.HttpResponse(
+                '{"status":"error","reason":"dispatch_failed"}',
+                status_code=502,
+                headers={**headers, "Content-Type": "application/json"},
+            )
+
+        return func.HttpResponse(
+            '{"status":"processing"}',
+            status_code=202,
+            headers={**headers, "Content-Type": "application/json"},
+        )
+    except Exception as exc:
+        logging.error("Bildtest konnte nicht gestartet werden: %s", type(exc).__name__)
+        return func.HttpResponse(
+            '{"status":"error","reason":"thumbnail_test_unavailable"}',
+            status_code=503,
+            headers={**headers, "Content-Type": "application/json"},
+        )
+
+
+@app.route(route="thumbnail", methods=["GET", "OPTIONS"])
+def thumbnail(req: func.HttpRequest) -> func.HttpResponse:
+    headers = cors_headers(req)
+    if req.method == "OPTIONS":
+        return func.HttpResponse(status_code=204, headers=headers)
+
+    upload_id = req.params.get("id", "")
+    thumbnail_name = req.params.get("name", "")
+    if (
+        not re.fullmatch(r"[0-9a-f]{32}", upload_id)
+        or not re.fullmatch(r"thumbnails/[a-f0-9]{16}\.jpg", thumbnail_name)
+    ):
+        return func.HttpResponse(status_code=400, headers=headers)
+
+    try:
+        blob_service = get_blob_service()
+        submissions = blob_service.get_container_client("submissions")
+        payload = json.loads(submissions.download_blob(f"{upload_id}.json").readall())
+        if payload.get("thumbnailTestStatus") not in ("processing", "complete") or not any(
+            result.get("thumbnail") == thumbnail_name and result.get("thumbnailAvailable")
+            for result in payload.get("working", [])
+        ):
+            return func.HttpResponse(status_code=404, headers=headers)
+
+        image_blob = submissions.get_blob_client(
+            f"thumbnails/{upload_id}/{os.path.basename(thumbnail_name)}"
+        )
+        image = image_blob.download_blob().readall()
+        image_blob.delete_blob()
+        return func.HttpResponse(
+            body=image,
+            status_code=200,
+            headers={**headers, "Content-Type": "image/jpeg"},
+        )
+    except ResourceNotFoundError:
+        return func.HttpResponse(status_code=404, headers=headers)
+    except Exception as exc:
+        logging.error("Bild konnte nicht geladen werden: %s", type(exc).__name__)
+        return func.HttpResponse(status_code=503, headers=headers)
 
 
 @app.route(route="upload", methods=["POST", "OPTIONS"])
@@ -286,3 +413,17 @@ def upload(req: func.HttpRequest) -> func.HttpResponse:
         status_code=201,
         headers={**headers, "Content-Type": "application/json"},
     )
+
+
+def get_blob_service():
+    account_name = os.getenv("STORAGE_ACCOUNT_NAME", "")
+    connection_string = os.getenv("AZURE_STORAGE_CONNECTION_STRING", "")
+    if connection_string:
+        return BlobServiceClient.from_connection_string(connection_string)
+    if account_name:
+        credential = DefaultAzureCredential()
+        return BlobServiceClient(
+            account_url=f"https://{account_name}.blob.core.windows.net",
+            credential=credential,
+        )
+    raise RuntimeError("storage_not_configured")

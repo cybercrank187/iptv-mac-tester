@@ -22,6 +22,7 @@ const channelDisplay = document.getElementById('channelDisplay');
 const filterInfo = document.getElementById('filterInfo');
 
 const resultsList = document.getElementById('resultsList');
+const thumbnailTestStatusElement = document.getElementById('thumbnailTestStatus');
 const downloadTxtBtn = document.getElementById('downloadTxtBtn');
 const downloadJsonBtn = document.getElementById('downloadJsonBtn');
 const refreshBtn = document.getElementById('refreshBtn');
@@ -40,8 +41,13 @@ const submitMacListBtn = document.getElementById('submitMacListBtn');
 const installAppBtn = document.getElementById('installAppBtn');
 
 let currentResults = [];
+let currentUploadId = null;
 let adminPoolResults = [];
 let uploadStatusTimer = null;
+let thumbnailStatusTimer = null;
+let thumbnailTestState = 'idle';
+let thumbnailImages = new Map();
+let thumbnailFailures = new Set();
 let deferredInstallPrompt = null;
 
 if ('serviceWorker' in navigator) {
@@ -125,6 +131,7 @@ submitMacListBtn.addEventListener('click', async () => {
             throw new Error(text || `Upload fehlgeschlagen (${response.status})`);
         }
         const result = JSON.parse(text);
+        currentUploadId = result.uploadId;
         macList.value = '';
         macFile.value = '';
         if (result.dispatchAccepted === false) {
@@ -143,6 +150,7 @@ submitMacListBtn.addEventListener('click', async () => {
 
 async function pollUploadResult(uploadId, dispatchAccepted) {
     if (uploadStatusTimer) clearInterval(uploadStatusTimer);
+    currentUploadId = uploadId;
     const baseEndpoint = window.MAC_UPLOAD_ENDPOINT.replace(/\/upload$/, '');
     let attempts = 0;
     let polling = false;
@@ -219,27 +227,6 @@ async function pollUploadResult(uploadId, dispatchAccepted) {
             currentResults.forEach(result => {
                 const item = document.createElement('div');
                 item.className = 'result-item';
-
-                if (typeof result.thumbnail === 'string' && /^thumbnails\/[a-f0-9]{16}\.jpg$/i.test(result.thumbnail)) {
-                    const image = document.createElement('img');
-                    image.src = `results/${result.thumbnail}`;
-                    image.alt = `Sichttest ${result.mac}`;
-                    image.className = 'result-thumb';
-                    image.loading = 'lazy';
-                    image.addEventListener('error', () => {
-                        const fallback = document.createElement('span');
-                        fallback.className = 'result-thumb result-thumb-empty';
-                        fallback.textContent = 'Sichttest-Bild noch nicht verfügbar';
-                        image.replaceWith(fallback);
-                    }, { once: true });
-                    item.appendChild(image);
-                } else {
-                    const placeholder = document.createElement('span');
-                    placeholder.className = 'result-thumb result-thumb-empty';
-                    placeholder.textContent = 'kein Sichttest';
-                    item.appendChild(placeholder);
-                }
-
                 const mac = document.createElement('span');
                 mac.className = 'result-mac';
                 mac.textContent = result.mac || '';
@@ -278,6 +265,9 @@ async function pollUploadResult(uploadId, dispatchAccepted) {
             runStatus.appendChild(document.createElement('br'));
             runStatus.appendChild(txtDownload);
             runStatus.appendChild(jsonDownload);
+            if (document.getElementById('results').classList.contains('active')) {
+                requestThumbnailTest();
+            }
         } catch (err) {
             runStatus.classList.remove('is-loading');
             runStatus.textContent = `❌ Status konnte nicht geladen werden: ${err.message}`;
@@ -298,7 +288,7 @@ async function pollUploadResult(uploadId, dispatchAccepted) {
 
 // ===== TABS =====
 tabBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
+    btn.addEventListener('click', async (e) => {
         const tabName = e.target.getAttribute('data-tab');
 
         tabBtns.forEach(b => b.classList.remove('active'));
@@ -308,7 +298,10 @@ tabBtns.forEach(btn => {
         document.getElementById(tabName).classList.add('active');
 
         if (tabName === 'pool') updatePoolView();
-        if (tabName === 'results') renderResults();
+        if (tabName === 'results') {
+            renderResults();
+            await requestThumbnailTest();
+        }
     });
 });
 
@@ -396,9 +389,18 @@ function renderResults() {
     filtered.forEach(r => {
         const item = document.createElement('div');
         item.className = 'result-item';
-        const thumb = r.thumbnail
-            ? `<img src="results/${r.thumbnail}" alt="Sichttest ${r.mac}" class="result-thumb" loading="lazy">`
-            : `<span class="result-thumb result-thumb-empty">kein Sichttest</span>`;
+        const placeholderText = thumbnailTestState === 'processing' || thumbnailTestState === 'requesting'
+            ? 'Bildtest läuft'
+            : thumbnailTestState === 'error' ? 'Bildtest fehlgeschlagen' : 'Bildtest ausstehend';
+        let thumb = `<span class="result-thumb result-thumb-empty">${placeholderText}</span>`;
+        if (thumbnailImages.has(r.thumbnail)) {
+            const imageUrl = thumbnailImages.get(r.thumbnail);
+            thumb = `<img src="${imageUrl}" alt="Sichttest ${r.mac}" class="result-thumb" loading="lazy">`;
+        } else if (thumbnailFailures.has(r.thumbnail)) {
+            thumb = '<span class="result-thumb result-thumb-empty">Bild nicht abrufbar</span>';
+        } else if (r.thumbnailAvailable === false && thumbnailTestState === 'complete') {
+            thumb = '<span class="result-thumb result-thumb-empty">Kein Bild gefunden</span>';
+        }
         item.innerHTML = `
             ${thumb}
             <span class="result-mac">${r.mac}</span>
@@ -407,6 +409,139 @@ function renderResults() {
         `;
         resultsList.appendChild(item);
     });
+}
+
+async function requestThumbnailTest() {
+    if (!currentUploadId || currentResults.length === 0 ||
+        thumbnailTestState === 'requesting' || thumbnailTestState === 'processing' ||
+        thumbnailTestState === 'complete') {
+        return;
+    }
+
+    const endpoint = window.MAC_UPLOAD_ENDPOINT;
+    if (!endpoint) {
+        thumbnailTestState = 'error';
+        thumbnailTestStatusElement.textContent = '❌ Bildtest-Dienst ist nicht konfiguriert.';
+        return;
+    }
+
+    const uploadId = currentUploadId;
+    const baseEndpoint = endpoint.replace(/\/upload$/, '');
+    thumbnailTestState = 'requesting';
+    thumbnailTestStatusElement.textContent = '⏳ Bildtest wird angefordert...';
+    renderResults();
+    try {
+        const response = await fetch(
+            `${baseEndpoint}/thumbnail-test?id=${encodeURIComponent(uploadId)}`,
+            { method: 'POST' },
+        );
+        if (currentUploadId !== uploadId) return;
+        const result = await response.json();
+        if (!response.ok && response.status !== 202) {
+            throw new Error(result.reason || `HTTP ${response.status}`);
+        }
+        if (result.status === 'complete') {
+            thumbnailTestState = 'complete';
+            await refreshThumbnailResults(baseEndpoint, uploadId);
+            return;
+        }
+        if (result.status !== 'processing') {
+            throw new Error(result.reason || 'Ungueltige Antwort vom Bildtest-Dienst');
+        }
+        thumbnailTestState = 'processing';
+        await refreshThumbnailResults(baseEndpoint, uploadId);
+        if (thumbnailTestState === 'processing') {
+            pollThumbnailResults(baseEndpoint, uploadId);
+        }
+    } catch (error) {
+        if (currentUploadId !== uploadId) return;
+        thumbnailTestState = 'error';
+        thumbnailTestStatusElement.textContent = `❌ Bildtest konnte nicht gestartet werden: ${error.message}`;
+    }
+}
+
+function pollThumbnailResults(baseEndpoint, uploadId) {
+    if (thumbnailStatusTimer) clearInterval(thumbnailStatusTimer);
+    let polling = false;
+    thumbnailStatusTimer = setInterval(async () => {
+        if (polling) return;
+        polling = true;
+        try {
+            await refreshThumbnailResults(baseEndpoint, uploadId);
+        } catch (error) {
+            if (currentUploadId !== uploadId) return;
+            clearInterval(thumbnailStatusTimer);
+            thumbnailStatusTimer = null;
+            thumbnailTestState = 'error';
+            thumbnailTestStatusElement.textContent = `❌ Bildtest-Status konnte nicht geladen werden: ${error.message}`;
+        } finally {
+            polling = false;
+        }
+    }, 5000);
+}
+
+async function refreshThumbnailResults(baseEndpoint, uploadId) {
+    const response = await fetch(
+        `${baseEndpoint}/status?id=${encodeURIComponent(uploadId)}`,
+        { cache: 'no-store' },
+    );
+    if (currentUploadId !== uploadId) return;
+    if (response.status === 202) return;
+    if (!response.ok) throw new Error(`Status HTTP ${response.status}`);
+
+    const status = await response.json();
+    if (currentUploadId !== uploadId) return;
+    if (status.thumbnailTestStatus === 'processing') {
+        if (!Array.isArray(status.working)) throw new Error('Ungueltiger Bildtest-Status');
+        currentResults = status.working;
+        await fetchThumbnails(baseEndpoint, uploadId, status.working);
+        if (currentUploadId !== uploadId) return;
+        renderResults();
+        thumbnailTestStatusElement.textContent =
+            `⏳ Bildtest läuft: ${status.thumbnailTested || 0} von ${currentResults.length} abgeschlossen`;
+        return;
+    }
+    if (status.thumbnailTestStatus === 'error') {
+        throw new Error(status.thumbnailTestReason || 'Bildtest fehlgeschlagen');
+    }
+    if (status.thumbnailTestStatus !== 'complete' || !Array.isArray(status.working)) {
+        throw new Error('Ungueltiger Bildtest-Status');
+    }
+
+    currentResults = status.working;
+    await fetchThumbnails(baseEndpoint, uploadId, status.working);
+    if (currentUploadId !== uploadId) return;
+    thumbnailTestState = 'complete';
+    renderResults();
+    thumbnailTestStatusElement.textContent =
+        `✅ Bildtest abgeschlossen: ${status.thumbnailTested} von ${currentResults.length} geprüft` +
+        (thumbnailFailures.size ? ` · ${thumbnailFailures.size} Bild(er) nicht abrufbar` : '');
+    if (thumbnailStatusTimer) {
+        clearInterval(thumbnailStatusTimer);
+        thumbnailStatusTimer = null;
+    }
+}
+
+async function fetchThumbnails(baseEndpoint, uploadId, results) {
+    await Promise.all(results.map(async result => {
+        const name = result.thumbnail;
+        if (!result.thumbnailAvailable || !/^thumbnails\/[a-f0-9]{16}\.jpg$/.test(name) ||
+            thumbnailImages.has(name) || thumbnailFailures.has(name)) return;
+        try {
+            const response = await fetch(
+                `${baseEndpoint}/thumbnail?id=${encodeURIComponent(uploadId)}&name=${encodeURIComponent(name)}`,
+                { cache: 'no-store' },
+            );
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const image = await response.blob();
+            if (currentUploadId !== uploadId) return;
+            thumbnailImages.set(name, URL.createObjectURL(image));
+        } catch (error) {
+            if (currentUploadId !== uploadId) return;
+            console.error('Sichttest-Bild konnte nicht geladen oder entfernt werden:', error);
+            thumbnailFailures.add(name);
+        }
+    }));
 }
 
 filterRuntime.addEventListener('input', () => {
@@ -434,6 +569,14 @@ downloadJsonBtn.addEventListener('click', () => {
 });
 
 function clearCurrentResults() {
+    if (thumbnailStatusTimer) clearInterval(thumbnailStatusTimer);
+    thumbnailStatusTimer = null;
+    currentUploadId = null;
+    for (const imageUrl of thumbnailImages.values()) URL.revokeObjectURL(imageUrl);
+    thumbnailImages = new Map();
+    thumbnailFailures = new Set();
+    thumbnailTestState = 'idle';
+    thumbnailTestStatusElement.textContent = 'Bilder werden erst beim Öffnen dieser Seite geprüft.';
     currentResults = [];
     statWorking.textContent = '0';
     statTotal.textContent = '–';

@@ -51,10 +51,10 @@
         <strong>2.</strong> Die Liste wird direkt an den sicheren Azure-Upload-Dienst gesendet. Es wird kein GitHub-Konto oder Repository-Zugriff benoetigt.
       </p>
       <p class="step">
-        <strong>3.</strong> Die Liste wird serverseitig im <strong>Normalmodus (bis zu 3 Sender pro MAC)</strong> getestet. Die Kandidaten werden ueber die Kanalliste verteilt.
+        <strong>3.</strong> Die Liste wird serverseitig im <strong>Normalmodus (bis zu 3 Sender pro MAC)</strong> auf gueltige Stream-Links getestet. Dabei wird noch kein Bild aufgenommen.
       </p>
       <p class="step">
-        <strong>4.</strong> Nach Abschluss werden die Ergebnisse direkt hier angezeigt. Funktionierende MACs koennen als <strong>TXT oder JSON</strong> heruntergeladen werden.
+        <strong>4.</strong> Nach Abschluss werden die Testergebnisse hier angezeigt. Der Bildtest startet erst, wenn du die Seite <strong>Ergebnisse</strong> oeffnest. Funktionierende MACs koennen als <strong>TXT oder JSON</strong> heruntergeladen werden.
       </p>
       <div id="runStatus" class="filter-info" role="status" aria-live="polite"></div>
     </div>
@@ -92,6 +92,9 @@
       <div id="filterInfo" class="filter-info"></div>
     </div>
 
+    <div id="thumbnailTestStatus" class="filter-info" role="status" aria-live="polite">
+      Bilder werden erst beim Öffnen dieser Seite geprüft.
+    </div>
     <div id="resultsList" class="result-list"></div>
 
     <div class="results-actions">

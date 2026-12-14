@@ -30,6 +30,8 @@ import hashlib
 import shutil
 import subprocess
 import argparse
+import tempfile
+from contextlib import nullcontext
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse, urlunparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -329,27 +331,29 @@ def _request_with_retry(session, url, params):
     raise requests.exceptions.HTTPError(f"503 nach {MAX_RETRIES} Versuchen: {url}")
 
 
+def resolve_stream_url(session, portal: str, channel_cmd: str) -> str | None:
+    """Loest per create_link eine abspielbare Stream-URL auf."""
+    link_resp = _request_with_retry(
+        session, f"{portal}/portal.php",
+        {"type": "itv", "action": "create_link", "cmd": channel_cmd, "JsHttpRequest": "1-xml"},
+    )
+    stream_cmd = link_resp.json().get("js", {}).get("cmd", "")
+    stream_url = stream_cmd[len("ffmpeg "):] if stream_cmd.startswith("ffmpeg ") else stream_cmd
+    if not stream_url.startswith(("http://", "https://")):
+        return None
+    if any(marker in stream_url.lower() for marker in ("/intro/", "/brand/", "bumper")):
+        return None
+    return stream_url
+
+
 def capture_thumbnail(session, portal: str, mac: str, channel_cmd: str, thumb_dir: str) -> str | None:
-    """Loest die echte Stream-URL per create_link auf und zieht mit ffmpeg
-    ein einzelnes Frame als JPEG - der eigentliche 'Sichttest': ein echtes
-    Standbild vom tatsaechlichen Stream zum Testzeitpunkt, statt eines
-    Live-Videos (das im Browser wegen Mixed-Content nicht gehen wuerde,
-    ein von der eigenen HTTPS-Seite ausgeliefertes Bild aber problemlos)."""
+    """Loest die Stream-URL auf und zieht mit ffmpeg ein einzelnes Frame."""
     try:
-        link_resp = _request_with_retry(
-            session, f"{portal}/portal.php",
-            {"type": "itv", "action": "create_link", "cmd": channel_cmd, "JsHttpRequest": "1-xml"},
-        )
-        stream_cmd = link_resp.json().get("js", {}).get("cmd", "")
-        stream_url = stream_cmd[len("ffmpeg "):] if stream_cmd.startswith("ffmpeg ") else stream_cmd
-        if not stream_url.startswith(("http://", "https://")):
-            return None
-        # Marken-Intro/Bumper-Assets erkennen und ueberspringen (Aufrufer
-        # versucht dann den naechsten Kanal-Kandidaten).
-        if any(marker in stream_url.lower() for marker in ("/intro/", "/brand/", "bumper")):
+        stream_url = resolve_stream_url(session, portal, channel_cmd)
+        if not stream_url:
             return None
 
-        filename = hashlib.sha256(mac.encode()).hexdigest()[:16] + ".jpg"
+        filename = hashlib.sha256(f"{portal}|{mac}".encode()).hexdigest()[:16] + ".jpg"
         out_path = os.path.join(thumb_dir, filename)
 
         # Viele Stalker-Portale haben Hotlink-Schutz auf dem eigentlichen
@@ -395,7 +399,12 @@ def capture_thumbnail(session, portal: str, mac: str, channel_cmd: str, thumb_di
         return None
 
 
-def test_mac(entry: MacEntry, thumb_dir: str | None = None, intensive: bool = False) -> dict:
+def test_mac(
+    entry: MacEntry,
+    thumb_dir: str | None = None,
+    intensive: bool = False,
+    stream_only: bool = False,
+) -> dict:
     """Echter Stalker-Handshake: Token holen, dann Profil + Kanaele abrufen."""
     result = {**asdict(entry), "working": False, "reason": ""}
 
@@ -446,6 +455,19 @@ def test_mac(entry: MacEntry, thumb_dir: str | None = None, intensive: bool = Fa
         result["channel_count"] = len(channel_data)
 
         if not thumb_dir:
+            if stream_only:
+                count = INTENSIVE_CANDIDATES if intensive else NORMAL_CANDIDATES
+                for idx in _spread_indices(len(channel_data), count):
+                    cmd = channel_data[idx].get("cmd", "")
+                    if cmd and resolve_stream_url(session, entry.portal, cmd):
+                        result["working"] = True
+                        result["reason"] = f"OK - {len(channel_data)} Kanaele, Stream-Link bestaetigt"
+                        return result
+                result["reason"] = (
+                    f"Kanalliste vorhanden ({len(channel_data)}), aber kein gueltiger Stream-Link"
+                )
+                return result
+
             # Fallback ohne ffmpeg verfuegbar: Kanalliste ist das einzige Kriterium.
             result["working"] = True
             result["reason"] = f"OK - {len(channel_data)} Kanaele verfuegbar"
@@ -540,6 +562,10 @@ def main():
     ap.add_argument("--reuse-results-file", action="append", default=[],
                     help="Vorhandene all_results.json-Datei fuer diesen Lauf wiederverwenden (mehrfach moeglich).")
     ap.add_argument("--progress-file", help="Fortschritt atomar als JSON in diese Datei schreiben.")
+    ap.add_argument("--no-thumbnails", action="store_true",
+                     help="Stream-Links pruefen, aber keine Bilder aufnehmen.")
+    ap.add_argument("--discard-thumbnails", action="store_true",
+                     help="Bilder nur temporaer fuer den Sichttest verwenden.")
     ap.add_argument("--limit", type=int, default=0, help="Nur erste N Eintraege testen (0 = alle)")
     ap.add_argument("--recheck-pool", action="store_true",
                      help="Statt neuer Liste: alle vorhandenen Pool-Eintraege erneut testen "
@@ -553,6 +579,8 @@ def main():
     recheck_mode = args.recheck_pool
     if recheck_mode and args.reuse_results_file:
         ap.error("--reuse-results-file kann nicht mit --recheck-pool kombiniert werden.")
+    if args.discard_thumbnails and (args.no_thumbnails or args.reuse_results_file):
+        ap.error("--discard-thumbnails kann nicht mit --no-thumbnails oder --reuse-results-file kombiniert werden.")
     pool_path = os.path.join(args.output, "pool.json")
 
     if recheck_mode:
@@ -625,11 +653,23 @@ def main():
         started = time.monotonic()
         if args.progress_file:
             write_progress(args.progress_file, 0, len(entries), started)
-        with ThreadPoolExecutor(max_workers=args.workers) as ex:
-            futures = {ex.submit(test_mac, e, thumb_dir, args.intensive): e for e in entries}
+        temporary_thumbs = tempfile.TemporaryDirectory() if args.discard_thumbnails else nullcontext(thumb_dir)
+        with temporary_thumbs as test_thumb_dir, ThreadPoolExecutor(max_workers=args.workers) as ex:
+            if args.no_thumbnails:
+                futures = {
+                    ex.submit(test_mac, e, None, args.intensive, True): e
+                    for e in entries
+                }
+            else:
+                futures = {
+                    ex.submit(test_mac, e, test_thumb_dir, args.intensive): e
+                    for e in entries
+                }
             done = 0
             for fut in as_completed(futures):
                 r = fut.result()
+                if args.discard_thumbnails:
+                    r.pop("thumbnail", None)
                 results.append(r)
                 done += 1
                 if args.progress_file:

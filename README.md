@@ -1,8 +1,9 @@
 # IPTV MAC Tester
 
-Prüft IPTV-Portale serverseitig per Stalker/Ministra-Handshake. Ein Eintrag gilt
-als funktionierend, wenn das Profil gültig ist, Sender vorhanden sind und
-FFmpeg ein Foto aus einem Live-Stream aufnehmen kann.
+Prüft IPTV-Portale serverseitig per Stalker/Ministra-Handshake. Der erste Lauf
+prüft Profil, Sender und einen gültigen Stream-Link. Beim Öffnen der
+Ergebnisseite wird für die Treffer zusätzlich ein Bild aus dem Live-Stream
+aufgenommen.
 
 ➡️ [Zur Seite öffnen](https://cybercrank187.github.io/iptv-mac-tester/)
 
@@ -11,8 +12,8 @@ FFmpeg ein Foto aus einem Live-Stream aufnehmen kann.
 1. Liste auf der Webseite als Datei auswaehlen oder direkt einfuegen
 2. Mit **"Liste hochladen und testen"** wird die Liste direkt an den Azure-Upload-Dienst gesendet
 3. Kein GitHub-Konto und kein Repository-Schreibzugriff sind fuer Benutzer erforderlich
-4. Die Liste wird im privaten Azure Blob Storage gespeichert und nach 24 Stunden automatisch geloescht
-5. Nach Abschluss erscheinen nur die Treffer des aktuellen Tests auf der Ergebnisseite; bei einem neuen Test wird diese Ansicht geleert
+4. Die Eingabeliste wird nach der Verarbeitung entfernt. Statusdaten werden nach einem Tag zur Loeschung vorgesehen.
+5. Nach Abschluss erscheinen die Treffer direkt unter dem Teststatus; der Bildtest startet erst beim Öffnen der Ergebnisseite. Die Bilder werden nur vorübergehend zur Übertragung gespeichert, beim Abruf gelöscht und im Browser bis zum Leeren der Ergebnisse angezeigt.
 6. Funktionierende MACs koennen als **TXT** oder **JSON** heruntergeladen werden
 7. Der gespeicherte Pool bleibt im Admin-Bereich verfuegbar
 
@@ -21,11 +22,20 @@ der Sofortstart eingerichtet ist. GitHub muss dafuer einen Runner bereitstellen
 und kann den Start verzoegern. Der Zeitplan alle 5 Minuten dient als
 Absicherung; wenn der Sofortstart nicht bestaetigt werden kann, zeigt die App
 eine Warnung. In diesem Fall kann ein manueller Start noetig sein.
-Pro Upload werden bis zu acht Eintraege gleichzeitig geprueft. Bei Portalen mit
-Rate-Limits koennen Wiederholungsversuche die Verarbeitung verlaengern. Sobald
-Ergebnisse vorliegen, zeigt die Webseite den Fortschritt, die bisherige
-Testlaufzeit und eine ungefaehre Restzeit. Die Restzeit ist keine exakte
-Messung; die Wartezeit auf einen freien GitHub-Runner ist nicht vorhersagbar.
+Pro Upload werden bis zu acht Eintraege gleichzeitig auf Stream-Links geprueft.
+Der separate Bildtest wird nur beim Öffnen der Ergebnisseite angefordert. Bei
+Portalen mit Rate-Limits koennen Wiederholungsversuche die Verarbeitung
+verlaengern. Sobald Ergebnisse vorliegen, zeigt die Webseite den Fortschritt,
+die bisherige Testlaufzeit und eine ungefaehre Restzeit. Die Restzeit ist keine
+exakte Messung; die Wartezeit auf einen freien GitHub-Runner ist nicht
+vorhersagbar.
+
+Zur Übertragung liegen die Bilder kurzzeitig im privaten Azure-Speicher. Beim
+Abruf werden sie dort gelöscht; nicht abgerufene Bilder entfernt der Testlauf
+60 Sekunden nach Abschluss. Wird der Lauf unterbrochen, greift ersatzweise die
+Azure-Löschrichtlinie (nicht sofort, mindestens ein Tag nach der Änderung).
+Früher bereits im Repository veröffentlichte Bilder und dessen Git-Historie
+werden dadurch nicht automatisch gelöscht.
 
 ## Als Android-App installieren
 
@@ -117,11 +127,12 @@ vermeiden.
 
 | Modus | Max. Sender pro MAC | Start |
 |-------|----------------|-------|
-| Normal (Standard) | 3 | automatisch nach jedem Azure-Upload |
-| Intensiv | 15 | manueller Administratorlauf mit aktiviertem `intensive` |
+| Normal (Standard) | 3 Stream-Links; Bildtest separat | automatisch nach Azure-Upload; Bildtest beim Öffnen der Ergebnisseite |
+| Intensiv | 15 Bilder | manueller Administratorlauf mit aktiviertem `intensive` |
 
-In beiden Modi werden die Kandidaten gleichmaessig ueber die Kanalliste verteilt.
-Sobald ein Foto aus einem Live-Stream gelingt, gilt der Eintrag als funktionierend.
+Die Kandidaten werden gleichmaessig ueber die Kanalliste verteilt. Beim normalen
+Azure-Upload genügt ein gueltiger Stream-Link fuer den ersten Trefferstatus.
+Der Bildtest wird anschließend separat angefordert.
 
 ## Ergebnisdateien
 
@@ -130,7 +141,6 @@ Alle Ergebnisse liegen im Ordner `results/`:
 - `all_results.json` – alle Ergebnisse des letzten Laufs inkl. Gründe
 - `working.json` / `working.txt` – nur funktionierende MACs des letzten Laufs
 - `last_run.json` – Zeitpunkt und Anzahl der Tests
-- `thumbnails/` – Sichttest-Fotos der funktionierenden MACs
 
 ## Dateien
 

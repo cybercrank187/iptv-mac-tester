@@ -9,36 +9,78 @@ function createApp(statuses) {
     const events = {};
     let tick;
     let cleared = false;
+    const requests = [];
+    const revoked = [];
+    function createElement(tagName, id) {
+        const classes = new Set();
+        const element = {
+            tagName: tagName.toUpperCase(),
+            children: [],
+            addEventListener(type, handler) {
+                if (id) events[`${id}:${type}`] = handler;
+            },
+            getAttribute(name) {
+                return name === 'data-tab' ? id?.replace('Tab', '') : null;
+            },
+            appendChild(child) { this.children.push(child); return child; },
+            classList: {
+                add(name) { classes.add(name); },
+                remove(name) { classes.delete(name); },
+                contains(name) { return classes.has(name); },
+                toggle(name, force) {
+                    if (force) classes.add(name);
+                    else classes.delete(name);
+                },
+            },
+        };
+        let innerHTML = '';
+        Object.defineProperty(element, 'innerHTML', {
+            get() { return innerHTML; },
+            set(value) {
+                innerHTML = value;
+                element.children = [];
+            },
+        });
+        return element;
+    }
     const document = {
         getElementById(id) {
             if (!elements.has(id)) {
-                const classes = new Set();
-                elements.set(id, {
-                    addEventListener(type, handler) { events[`${id}:${type}`] = handler; },
-                    classList: {
-                        add(name) { classes.add(name); },
-                        remove(name) { classes.delete(name); },
-                        contains(name) { return classes.has(name); },
-                        toggle(name, force) {
-                            if (force) classes.add(name);
-                            else classes.delete(name);
-                        },
-                    },
-                });
+                elements.set(id, createElement('div', id));
             }
             return elements.get(id);
         },
-        querySelectorAll() { return []; },
+        createElement(tagName) { return createElement(tagName); },
+        querySelectorAll(selector) {
+            if (selector === '.tab-btn') {
+                return ['uploadTab', 'resultsTab', 'poolTab'].map(id => createElement('button', id));
+            }
+            if (selector === '.tab-content') {
+                return ['upload', 'results', 'pool'].map(id => this.getElementById(id));
+            }
+            return [];
+        },
         body: { classList: { toggle() {}, contains() { return false; } } },
     };
     const context = {
         document, navigator: {},
         window: { addEventListener() {}, MAC_UPLOAD_ENDPOINT: 'https://example.test/api/upload' },
         localStorage: { getItem() { return null; }, setItem() {} },
+        URL: {
+            createObjectURL() { return 'blob:thumbnail-1'; },
+            revokeObjectURL(url) { revoked.push(url); },
+        },
         TextEncoder, console, alert() {},
-        fetch: async (url, options) => {
+        fetch: async (url, options = {}) => {
+            requests.push({ url, method: options.method || 'GET' });
+            if (options.method === 'POST' && url.endsWith('/thumbnail-test?id=abc')) {
+                return { ok: true, status: 202, json: async () => ({ status: 'processing' }) };
+            }
             if (options.method === 'POST') {
                 return { ok: true, text: async () => JSON.stringify({ uploadId: 'abc', dispatchAccepted: true }) };
+            }
+            if (url.includes('/thumbnail?')) {
+                return { ok: true, blob: async () => ({}) };
             }
             const item = statuses.shift();
             return { ok: true, status: item.http || 200, json: async () => item };
@@ -49,8 +91,16 @@ function createApp(statuses) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../script.js'), 'utf8'), context);
     return {
         elements,
+        requests,
+        revoked,
         async start() { elements.get('macList').value = 'Test'; await events['submitMacListBtn:click'](); },
+        async openResults() {
+            await events['resultsTab:click']({ target: createElement('button', 'resultsTab') });
+        },
         async tick() { await tick(); },
+        clear() { events['refreshBtn:click'](); },
+        filter() { events['filterRuntime:input'](); },
+        state() { return vm.runInContext('({ currentUploadId, thumbnailTestState, currentResults })', context); },
         isCleared() { return cleared; },
     };
 }
@@ -82,4 +132,75 @@ test('reports invalid progress rather than showing an incorrect estimate', async
     assert.match(app.elements.get('runStatus').textContent, /Ungueltiger Testfortschritt/);
     assert.equal(app.isCleared(), true);
     assert.equal(app.elements.get('runStatus').classList.contains('is-loading'), false);
+});
+
+test('keeps the initial upload summary free of thumbnail previews', async () => {
+    const app = createApp([{
+        status: 'complete',
+        tested: 1,
+        working: [{
+            mac: '00:1A:79:00:00:01',
+            portal: 'https://example.test',
+            runtime_days: 7,
+            channel_count: 5,
+        }],
+    }]);
+    await app.start();
+    await app.tick();
+
+    const uploadResultList = app.elements.get('runStatus').children
+        .find(child => child.className === 'upload-result-list');
+    assert.ok(uploadResultList);
+    assert.equal(
+        uploadResultList.children.some(item => item.children.some(child => child.tagName === 'IMG')),
+        false,
+    );
+    assert.equal(app.requests.some(request => request.url.includes('/thumbnail-test')), false);
+});
+
+test('starts the image test only when the results tab is opened', async () => {
+    const app = createApp([
+        {
+            status: 'complete',
+            tested: 1,
+            working: [{
+                mac: '00:1A:79:00:00:01',
+                portal: 'https://example.test',
+                runtime_days: 7,
+                channel_count: 5,
+            }],
+        },
+        {
+            status: 'complete',
+            thumbnailTestStatus: 'complete',
+            thumbnailTested: 1,
+            tested: 1,
+            working: [{
+                mac: '00:1A:79:00:00:01',
+                portal: 'https://example.test',
+                runtime_days: 7,
+                channel_count: 5,
+                thumbnail: 'thumbnails/0123456789abcdef.jpg',
+                thumbnailAvailable: true,
+            }],
+        },
+    ]);
+    await app.start();
+    await app.tick();
+    assert.equal(app.requests.some(request => request.url.includes('/thumbnail-test')), false);
+
+    await app.openResults();
+    assert.equal(app.requests.some(request => request.url.includes('/thumbnail-test')), true);
+    assert.deepEqual(app.requests.map(request => request.method), ['POST', 'GET', 'POST', 'GET', 'GET']);
+    assert.match(app.elements.get('thumbnailTestStatus').textContent, /Bildtest abgeschlossen/);
+    assert.equal(app.state().currentUploadId, 'abc');
+    assert.equal(app.state().currentResults[0].thumbnailAvailable, true);
+    assert.match(
+        app.elements.get('resultsList').children[0].innerHTML,
+        /src="blob:thumbnail-1"/,
+    );
+    app.filter();
+    assert.equal(app.requests.filter(request => request.url.includes('/thumbnail?')).length, 1);
+    app.clear();
+    assert.deepEqual(app.revoked, ['blob:thumbnail-1']);
 });
