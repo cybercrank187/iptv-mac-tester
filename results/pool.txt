@@ -7,3 +7,4 @@
 00:1A:79:BE:94:D0|http://dsaiiiilllliillsad.cdnip.online:8080|3
 00:1A:79:BE:89:AE|http://dsaiiiilllliillsad.cdnip.online:8080|15
 00:1A:79:BF:F5:4E|http://dsaiiiilllliillsad.cdnip.online:8080|72
+00:1A:79:1A:6D:E4|http://blauz.xyz:8080/c|0
