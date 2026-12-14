@@ -26,17 +26,26 @@
     <div class="form-section">
       <h2>So testest du deine Liste</h2>
       <p class="step">
-        <strong>1.</strong> Öffne den <code>incoming/</code>-Ordner im Repository auf GitHub:
-        <br><a href="https://github.com/cybercrank187/iptv-mac-tester/upload/main/incoming" target="_blank" class="btn-primary" style="display:inline-block;width:auto;margin-top:10px;">📤 Datei auf GitHub hochladen</a>
+        <strong>1.</strong> Waehle eine Textdatei oder fuege deine Liste direkt ein.
+      </p>
+      <div class="form-group">
+        <label for="macFile">📁 Textdatei waehlen</label>
+        <input type="file" id="macFile" accept=".txt,text/plain">
+      </div>
+      <div class="form-group">
+        <label for="macList">📋 Oder Liste einfuegen</label>
+        <div class="input-hint">Block-Format oder einfach: erste Zeile URL, danach MAC-Adressen.</div>
+        <textarea id="macList" placeholder="http://portal.example:8080&#10;00:1A:79:12:34:56&#10;00:1A:79:65:43:21"></textarea>
+      </div>
+      <button id="submitMacListBtn" class="btn-primary">📤 Liste als Testauftrag einreichen</button>
+      <p class="step">
+        <strong>2.</strong> Es oeffnet sich GitHub. Ein normales GitHub-Konto reicht; Schreibzugriff auf dieses Repository ist nicht erforderlich.
       </p>
       <p class="step">
-        <strong>2.</strong> Deine Liste (Block-Format wie "IPTV Scanner Framework" Hits-Dateien, oder einfach: erste Zeile URL, danach MACs) dorthin ziehen und committen.
+        <strong>3.</strong> Nach dem Absenden startet automatisch <strong>Normal (bis zu 3 Sender pro MAC)</strong>. Die Kandidaten werden ueber die Kanalliste verteilt, statt nur die ersten drei zu nehmen.
       </p>
       <p class="step">
-        <strong>3.</strong> GitHub Actions testet automatisch jede MAC per echtem Stalker-Handshake (Server-seitig &mdash; funktioniert auch bei reinen HTTP-Portalen, ohne Browser-Limits).
-      </p>
-      <p class="step">
-        <strong>4.</strong> Ergebnisse erscheinen im Tab <em>"Ergebnisse"</em> &mdash; nur MACs mit gültigem Profil <u>und</u> echten Kanälen gelten als funktionierend.
+        <strong>4.</strong> Ergebnisse erscheinen im Tab <em>"Ergebnisse"</em>. Als funktionierend gilt ein Eintrag erst, wenn ein Foto aus einem Live-Stream aufgenommen wurde.
       </p>
       <div id="runStatus" class="filter-info"></div>
     </div>
@@ -120,6 +129,7 @@ GET /results/working_sample_100.json &larr; 100 zufällige MACs
 
 </div>
 
+<script src="azure-config.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

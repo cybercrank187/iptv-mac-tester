@@ -1,0 +1,176 @@
+import hashlib
+import os
+import re
+import threading
+import time
+import uuid
+from collections import defaultdict
+from datetime import datetime, timezone
+
+import azure.functions as func
+from azure.identity import ManagedIdentityCredential
+from azure.storage.blob import BlobServiceClient
+
+
+app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
+
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", "12000"))
+RATE_WINDOW_SECONDS = 3600
+RATE_LIMIT = 5
+_rate_lock = threading.Lock()
+_uploads = defaultdict(list)
+
+
+def allowed_origin(req: func.HttpRequest) -> str:
+    origin = req.headers.get("Origin", "")
+    if origin in ("https://cybercrank187.github.io", "http://localhost:5500"):
+        return origin
+    return ""
+
+
+def cors_headers(req: func.HttpRequest) -> dict:
+    origin = allowed_origin(req)
+    headers = {"Cache-Control": "no-store"}
+    if origin:
+        headers.update({
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type",
+            "Vary": "Origin",
+        })
+    return headers
+
+
+def client_ip(req: func.HttpRequest) -> str:
+    forwarded = req.headers.get("X-Forwarded-For", "")
+    return forwarded.split(",")[0].strip() if forwarded else "unknown"
+
+
+def is_rate_limited(ip: str) -> tuple[bool, int]:
+    now = time.time()
+    with _rate_lock:
+        recent = [stamp for stamp in _uploads[ip] if now - stamp < RATE_WINDOW_SECONDS]
+        if len(recent) >= RATE_LIMIT:
+            retry = max(1, int(RATE_WINDOW_SECONDS - (now - recent[0])))
+            _uploads[ip] = recent
+            return True, retry
+        recent.append(now)
+        _uploads[ip] = recent
+    return False, 0
+
+
+def validate_mac_text(text: str) -> tuple[bool, str]:
+    if not text or not text.strip():
+        return False, "Die Liste ist leer."
+    encoded = text.encode("utf-8")
+    if len(encoded) > MAX_UPLOAD_BYTES:
+        return False, f"Die Liste darf maximal {MAX_UPLOAD_BYTES} Bytes gross sein."
+    if text.count("\x00") > 0:
+        return False, "Ungultige Zeichen in der Liste."
+    mac_count = len(re.findall(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])", text))
+    if mac_count == 0:
+        return False, "Keine gueltige MAC-Adresse gefunden."
+    if mac_count > 1000:
+        return False, "Eine Liste darf maximal 1000 MAC-Adressen enthalten."
+    return True, ""
+
+
+@app.route(route="upload", methods=["POST", "OPTIONS"])
+def upload(req: func.HttpRequest) -> func.HttpResponse:
+    headers = cors_headers(req)
+
+    if req.method == "OPTIONS":
+        return func.HttpResponse(status_code=204, headers=headers)
+
+    ip = client_ip(req)
+    limited, retry = is_rate_limited(ip)
+    if limited:
+        headers["Retry-After"] = str(retry)
+        return func.HttpResponse(
+            "Zu viele Uploads. Bitte spaeter erneut versuchen.",
+            status_code=429,
+            headers=headers,
+            mimetype="text/plain",
+        )
+
+    content_type = req.headers.get("Content-Type", "").lower()
+    if "text/plain" not in content_type:
+        return func.HttpResponse(
+            "Content-Type muss text/plain sein.",
+            status_code=415,
+            headers=headers,
+            mimetype="text/plain",
+        )
+
+    try:
+        body = req.get_body()
+    except Exception:
+        body = b""
+
+    if len(body) > MAX_UPLOAD_BYTES:
+        return func.HttpResponse(
+            f"Die Liste darf maximal {MAX_UPLOAD_BYTES} Bytes gross sein.",
+            status_code=413,
+            headers=headers,
+            mimetype="text/plain",
+        )
+
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        return func.HttpResponse(
+            "Die Liste muss UTF-8 sein.",
+            status_code=400,
+            headers=headers,
+            mimetype="text/plain",
+        )
+
+    valid, error = validate_mac_text(text)
+    if not valid:
+        return func.HttpResponse(error, status_code=400, headers=headers, mimetype="text/plain")
+
+    account_name = os.getenv("STORAGE_ACCOUNT_NAME", "")
+    if not account_name:
+        return func.HttpResponse(
+            "Upload-Service ist nicht konfiguriert.",
+            status_code=503,
+            headers=headers,
+            mimetype="text/plain",
+        )
+
+    digest = hashlib.sha256(body).hexdigest()
+    upload_id = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    blob_name = f"incoming/{now.strftime('%Y/%m/%d')}/{upload_id}.txt"
+
+    try:
+        credential = ManagedIdentityCredential()
+        blob_service = BlobServiceClient(
+            account_url=f"https://{account_name}.blob.core.windows.net",
+            credential=credential,
+        )
+        container_name = os.getenv("INCOMING_CONTAINER", "incoming")
+        container = blob_service.get_container_client(container_name)
+        container.upload_blob(
+            name=blob_name,
+            data=body,
+            overwrite=False,
+            metadata={
+                "sha256": digest,
+                "source": "github-pages",
+                "uploaded_at": now.isoformat(),
+            },
+        )
+    except Exception as exc:
+        return func.HttpResponse(
+            f"Upload konnte nicht gespeichert werden: {type(exc).__name__}",
+            status_code=502,
+            headers=headers,
+            mimetype="text/plain",
+        )
+
+    return func.HttpResponse(
+        f'{{"uploadId":"{upload_id}","expiresHours":24}}',
+        status_code=201,
+        headers={**headers, "Content-Type": "application/json"},
+    )

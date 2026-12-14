@@ -41,6 +41,7 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:
 .form-group label { display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-main); font-size: 1.05em; }
 .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 14px; border: 2px solid var(--border-color); border-radius: 8px; font-size: 1em; font-family: 'Courier New', monospace; background: var(--input-bg); color: var(--text-main); }
 .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1); }
+.form-group input[type="file"] { font-family: inherit; }
 .input-hint { font-size: 0.9em; color: #667eea; margin-bottom: 8px; font-weight: 500; }
 .input-example { font-size: 0.85em; color: var(--text-muted); background: var(--panel-bg); padding: 10px; border-left: 3px solid #667eea; margin-bottom: 10px; font-family: 'Courier New', monospace; }
 textarea { resize: vertical; min-height: 150px !important; }

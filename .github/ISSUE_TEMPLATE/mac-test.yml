@@ -1,0 +1,20 @@
+name: IPTV MAC-Liste testen
+description: Eine MAC-Liste ohne Repository-Schreibzugriff zur serverseitigen Pruefung einreichen
+title: "[MAC-Test] Neue Liste"
+labels:
+  - mac-test
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Die Liste wird serverseitig geprueft. Bitte keine Zugangsdaten oder andere private Informationen senden.
+  - type: textarea
+    id: mac-list
+    attributes:
+      label: MAC-Liste
+      description: Block-Format oder einfaches Format (erste Zeile Portal, danach MAC-Adressen).
+      placeholder: |
+        http://portal.example:8080
+        00:1A:79:12:34:56
+    validations:
+      required: true

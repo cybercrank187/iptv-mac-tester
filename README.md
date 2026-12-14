@@ -1,17 +1,45 @@
 # IPTV MAC Tester
 
-Testet MAC-Adressen echt per Stalker/Ministra-Handshake (server-seitig, keine
-Browser-Simulation) und sammelt bestätigt funktionierende MACs in einem Pool.
+Prüft IPTV-Portale serverseitig per Stalker/Ministra-Handshake. Ein Eintrag gilt
+als funktionierend, wenn das Profil gültig ist, Sender vorhanden sind und
+FFmpeg ein Foto aus einem Live-Stream aufnehmen kann.
 
 ➡️ [Zur Seite öffnen](https://cybercrank187.github.io/iptv-mac-tester/)
 
 ## Nutzung
 
-1. Liste (Block-Format oder einfaches URL+MAC-Format) im `incoming/`-Ordner
-   hochladen
-2. Automatischer Test startet via GitHub Actions
-3. Ergebnisse erscheinen auf der Seite im Tab "Ergebnisse"
-4. Admin-Bereich (Code erforderlich) für Export einer Auswahl von 1–100 MACs
+1. Liste auf der Webseite als Datei auswaehlen oder einfuegen
+2. Mit dem Button "Liste als Testauftrag einreichen" wird die Liste direkt an den Azure-Upload-Dienst gesendet
+3. Der Dienst speichert die Liste in einem privaten Blob-Container und loescht sie nach spaetestens 24 Stunden
+4. Ergebnisse erscheinen im Tab "Ergebnisse"
 
-Der Pool wird alle 6 Stunden automatisch neu geprüft; nicht mehr
-funktionierende MACs werden sofort entfernt.
+## Testmodus
+
+| Modus | Max. Sender pro MAC | Start |
+|-------|----------------|-------|
+| Normal (Standard) | 3 | automatisch beim Upload oder manuell ohne Häkchen |
+| Intensiv | 15 | manuell mit aktiviertem `intensive` |
+
+Für den manuellen Start den [Test-Workflow auf GitHub](https://github.com/cybercrank187/iptv-mac-tester/actions/workflows/test-macs.yml)
+öffnen und **Run workflow** wählen. Dafür ist Schreibzugriff auf das Repository
+nötig. In beiden Modi werden die Kandidaten über die Kanalliste verteilt.
+Sobald ein Foto gelingt, endet der Sendertest für diesen Eintrag.
+
+## Ergebnisdateien
+
+Alle Ergebnisse liegen im Ordner `results/`:
+
+- `all_results.json` – alle Ergebnisse des letzten Laufs inkl. Gründe
+- `working.json` / `working.txt` – nur funktionierende MACs des letzten Laufs
+- `last_run.json` – Zeitpunkt und Anzahl der Tests
+- `thumbnails/` – Sichttest-Fotos der funktionierenden MACs
+
+## Dateien
+
+```
+incoming/           Eingabelisten
+scripts/test_macs.py  Test-Skript (Handshake, Kanalliste, Foto)
+.github/workflows/  GitHub-Actions-Workflows
+Repository-Wurzel   Webseite (index.html, script.js, style.css)
+results/            Testergebnisse
+```

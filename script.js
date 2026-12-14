@@ -1,6 +1,4 @@
 // ===== KONSTANTEN =====
-const ADMIN_CODE = '00001212';
-const ADMIN_AUTH_KEY = 'admin_auth';
 const DARK_MODE_KEY = 'dark_mode';
 const RESULTS_URL = 'results/pool.json';
 const LAST_RUN_URL = 'results/last_run.json';
@@ -32,8 +30,64 @@ const unlockPoolBtn = document.getElementById('unlockPoolBtn');
 const poolDownloadCount = document.getElementById('poolDownloadCount');
 const downloadPoolBtn = document.getElementById('downloadPoolBtn');
 const logoutBtn = document.getElementById('logoutBtn');
+const macFile = document.getElementById('macFile');
+const macList = document.getElementById('macList');
+const submitMacListBtn = document.getElementById('submitMacListBtn');
 
 let allResults = [];
+
+// ===== MAC-LISTEN OHNE REPOSITORY-SCHREIBRECHT EINREICHEN =====
+macFile.addEventListener('change', async () => {
+    if (!macFile.files.length) return;
+    try {
+        macList.value = await macFile.files[0].text();
+    } catch (err) {
+        alert(`Datei konnte nicht gelesen werden: ${err.message}`);
+    }
+});
+
+submitMacListBtn.addEventListener('click', async () => {
+    const list = macList.value.trim();
+    if (!list) {
+        alert('Bitte waehle eine Datei oder fuege eine Liste ein.');
+        macList.focus();
+        return;
+    }
+    if (list.length > 12000) {
+        alert('Die Liste ist zu lang fuer einen GitHub-Testauftrag. Bitte teile sie in kleinere Listen auf.');
+        return;
+    }
+    const endpoint = window.MAC_UPLOAD_ENDPOINT;
+    if (!endpoint) {
+        alert('Der sichere Upload-Dienst ist noch nicht konfiguriert.');
+        return;
+    }
+
+    submitMacListBtn.disabled = true;
+    submitMacListBtn.textContent = '⏳ Liste wird sicher hochgeladen...';
+    try {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            body: list,
+        });
+        const text = await response.text();
+        if (!response.ok) {
+            throw new Error(text || `Upload fehlgeschlagen (${response.status})`);
+        }
+        const result = JSON.parse(text);
+        alert(`Liste wurde sicher uebermittelt. Upload-ID: ${result.uploadId}\nDie Liste wird maximal 24 Stunden gespeichert.`);
+        macList.value = '';
+        macFile.value = '';
+        runStatus.textContent = '✅ Liste uebermittelt';
+    } catch (err) {
+        alert(`Upload fehlgeschlagen: ${err.message}`);
+        runStatus.textContent = '❌ Upload fehlgeschlagen';
+    } finally {
+        submitMacListBtn.disabled = false;
+        submitMacListBtn.textContent = '📤 Liste als Testauftrag einreichen';
+    }
+});
 
 // ===== TABS =====
 tabBtns.forEach(btn => {
@@ -64,7 +118,7 @@ applyDarkMode(localStorage.getItem(DARK_MODE_KEY) === '1');
 
 // ===== ADMIN AUTH =====
 function isAdminAuth() {
-    return localStorage.getItem(ADMIN_AUTH_KEY) === 'true';
+    return false;
 }
 
 function updatePoolView() {
@@ -78,17 +132,11 @@ function updatePoolView() {
 }
 
 unlockPoolBtn.addEventListener('click', () => {
-    const code = prompt('🔐 Admin-Code eingeben:');
-    if (code === ADMIN_CODE) {
-        localStorage.setItem(ADMIN_AUTH_KEY, 'true');
-        updatePoolView();
-    } else if (code !== null) {
-        alert('❌ Code falsch');
-    }
+    alert('Der Browser-Admin-Bereich wurde deaktiviert. Keine Zugangsdaten werden im Frontend gespeichert.');
 });
 
 logoutBtn.addEventListener('click', () => {
-    localStorage.removeItem(ADMIN_AUTH_KEY);
+    localStorage.removeItem('admin_auth');
     updatePoolView();
 });
 
