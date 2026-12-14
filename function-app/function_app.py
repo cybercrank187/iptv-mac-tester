@@ -67,7 +67,7 @@ def validate_mac_text(text: str) -> tuple[bool, str]:
         return False, f"Die Liste darf maximal {MAX_UPLOAD_BYTES} Bytes gross sein."
     if text.count("\x00") > 0:
         return False, "Ungultige Zeichen in der Liste."
-    mac_count = len(re.findall(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])", text))
+    mac_count = len(re.findall(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2}(?![0-9A-Fa-f:])", text))
     if mac_count == 0:
         return False, "Keine gueltige MAC-Adresse gefunden."
     if mac_count > 1000:

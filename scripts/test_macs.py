@@ -66,6 +66,13 @@ class MacEntry:
     playlist: str = ""
 
 
+def _normalize_mac(value: str) -> str | None:
+    octets = value.split(":")
+    if len(octets) != 6 or any(not re.fullmatch(r"[0-9A-Fa-f]{1,2}", octet) for octet in octets):
+        return None
+    return ":".join(octet.zfill(2).upper() for octet in octets)
+
+
 def parse_input(text: str) -> list[MacEntry]:
     """Erkennt automatisch Block-Format oder Einfach-Format."""
     if "Portal:" in text and "MAC:" in text:
@@ -81,14 +88,14 @@ def _parse_pipe_format(text: str) -> list[MacEntry]:
         parts = [part.strip() for part in line.split("|")]
         if len(parts) < 2:
             continue
-        mac_m = re.fullmatch(r"[0-9A-Fa-f:]{17}", parts[0])
-        if not mac_m:
+        mac = _normalize_mac(parts[0])
+        if not mac:
             continue
         portal = parts[1].rstrip("/")
         runtime_days = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         entries.append(MacEntry(
             portal=portal,
-            mac=parts[0].upper(),
+            mac=mac,
             runtime_days=runtime_days,
         ))
     return entries
@@ -100,13 +107,16 @@ def _parse_block_format(text: str) -> list[MacEntry]:
     for block in blocks:
         portal_m = re.search(r"Portal:\s*(\S+)", block)
         port_m = re.search(r"Port:\s*(\d+)", block)
-        mac_m = re.search(r"MAC:\s*([0-9A-Fa-f:]{17})", block)
+        mac_m = re.search(r"MAC:\s*((?:[0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2})", block)
         runtime_m = re.search(r"Laufzeit:.*?(\d+)\s*Tage", block)
         playlist_m = re.search(r"Playlist:\s*(\S+)", block)
 
         if not (portal_m and mac_m):
             continue
 
+        mac = _normalize_mac(mac_m.group(1))
+        if not mac:
+            continue
         portal = portal_m.group(1).rstrip("/")
         port = port_m.group(1) if port_m else "80"
         if ":" not in portal.split("//", 1)[-1]:
@@ -114,7 +124,7 @@ def _parse_block_format(text: str) -> list[MacEntry]:
 
         entries.append(MacEntry(
             portal=portal,
-            mac=mac_m.group(1).upper(),
+            mac=mac,
             runtime_days=int(runtime_m.group(1)) if runtime_m else 0,
             playlist=playlist_m.group(1) if playlist_m else "",
         ))
@@ -134,9 +144,11 @@ def _parse_simple_format(text: str) -> list[MacEntry]:
 
     entries = []
     for line in mac_lines:
-        mac_m = re.match(r"([0-9A-Fa-f:]{17})", line)
+        mac_m = re.match(r"((?:[0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2})", line)
         if mac_m:
-            entries.append(MacEntry(portal=portal, mac=mac_m.group(1).upper()))
+            mac = _normalize_mac(mac_m.group(1))
+            if mac:
+                entries.append(MacEntry(portal=portal, mac=mac))
     return entries
 
 
