@@ -85,7 +85,7 @@ submitMacListBtn.addEventListener('click', async () => {
         runStatus.textContent = '❌ Upload fehlgeschlagen';
     } finally {
         submitMacListBtn.disabled = false;
-        submitMacListBtn.textContent = '📤 Liste als Testauftrag einreichen';
+        submitMacListBtn.textContent = '📤 Liste hochladen und testen';
     }
 });
 

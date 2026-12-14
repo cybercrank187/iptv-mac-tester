@@ -1,4 +1,5 @@
-Lade hier deine MAC-Listen hoch (Block-Format wie "IPTV Scanner Framework" Hits-Dateien, oder einfaches Format: erste Zeile URL, dann eine MAC pro Zeile).
+Dieser Ordner ist fuer normale Benutzer nicht vorgesehen.
 
-Nach dem Hochladen (Commit in diesen Ordner) startet automatisch der Test via GitHub Actions.
-Ergebnisse landen in /results/working.json und /results/working.txt
+Benutzer laden MAC-Listen ueber die Webseite hoch. Die Dateien werden direkt in einen privaten Azure Blob Storage Container gespeichert und vom Verarbeitungsworkflow automatisiert getestet.
+
+Das Repository-`incoming/`-Verzeichnis wird fuer interne oder manuelle GitHub-Workflows verwendet.
