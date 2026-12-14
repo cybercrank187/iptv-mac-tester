@@ -46,6 +46,8 @@ TIMEOUT = 10
 MAX_RETRIES = 3
 RETRY_BACKOFF_SECONDS = 2
 THUMBNAIL_TIMEOUT_SECONDS = 20
+BLACK_FRAME_THRESHOLD = 24
+BLACK_FRAME_PERCENT = 98
 NORMAL_CANDIDATES = 3
 INTENSIVE_CANDIDATES = 15
 MAC_PATTERN = re.compile(
@@ -346,8 +348,26 @@ def resolve_stream_url(session, portal: str, channel_cmd: str) -> str | None:
     return stream_url
 
 
+def thumbnail_is_black(path: str) -> bool:
+    """Prueft, ob mindestens 98 Prozent des Bildes nahezu schwarz sind."""
+    proc = subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-loglevel", "info", "-i", path,
+            "-vf", f"blackframe=amount=0:threshold={BLACK_FRAME_THRESHOLD}",
+            "-frames:v", "1", "-f", "null", "-",
+        ],
+        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+        timeout=THUMBNAIL_TIMEOUT_SECONDS,
+    )
+    stderr = proc.stderr.decode("utf-8", errors="replace")
+    match = re.search(r"\bframe:0 pblack:(\d+)\b", stderr)
+    if proc.returncode != 0 or not match:
+        raise ValueError("Schwarzbildpruefung fehlgeschlagen")
+    return int(match.group(1)) >= BLACK_FRAME_PERCENT
+
+
 def capture_thumbnail(session, portal: str, mac: str, channel_cmd: str, thumb_dir: str) -> str | None:
-    """Loest die Stream-URL auf und zieht mit ffmpeg ein einzelnes Frame."""
+    """Loest die Stream-URL auf und prueft ein mit ffmpeg erzeugtes Frame."""
     try:
         stream_url = resolve_stream_url(session, portal, channel_cmd)
         if not stream_url:
@@ -391,6 +411,9 @@ def capture_thumbnail(session, portal: str, mac: str, channel_cmd: str, thumb_di
               f"out_size={out_size} stderr_tail={stderr_tail!r}")
 
         if proc.returncode == 0 and out_size > 0:
+            if thumbnail_is_black(out_path):
+                print(f"    [thumbnail] {mac}: Bild nahezu vollstaendig schwarz")
+                return None
             return f"thumbnails/{filename}"
         return None
 

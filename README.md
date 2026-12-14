@@ -17,8 +17,12 @@ aufgenommen.
 6. Auf der Ergebnisseite enthalten die **TXT**- und **JSON**-Downloads nur Einträge mit erfolgreichem Bildtest und abrufbarer Vorschau, die den Filtern entsprechen. Der Download auf der ersten Seite enthält weiterhin die Stream-Link-Treffer.
 7. Der gespeicherte Pool bleibt im Admin-Bereich verfuegbar
 
-Auf der Ergebnisseite zeigt ein rotes Kreuz, wenn kein Bild gefunden wurde
-oder die Bildvorschau nicht abgerufen werden konnte.
+Auf der Ergebnisseite zeigt ein rotes Kreuz, wenn kein geeignetes Bild gefunden
+wurde oder die Bildvorschau nicht abgerufen werden konnte. Ein Bild gilt als
+schwarz, wenn mindestens 98 % der Bildpunkte sehr dunkel sind; dann wird ein
+anderer Sender versucht. Ein einzelnes nicht schwarzes Bild beweist weder, dass
+der Stream dauerhaft funktioniert, noch dass es sich nicht um ein andersfarbiges
+Fehler- oder Standbild handelt. Sehr dunkle echte Szenen können abgelehnt werden.
 
 Nach dem Upload wird der Test sofort bei GitHub Actions angefordert, sofern
 der Sofortstart eingerichtet ist. GitHub muss dafuer einen Runner bereitstellen

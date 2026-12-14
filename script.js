@@ -376,7 +376,7 @@ function getFiltered() {
 }
 
 function getImageConfirmed(results) {
-    return results.filter(r => r.thumbnailAvailable === true && !thumbnailFailures.has(r.thumbnail));
+    return results.filter(r => r.thumbnailAvailable === true && thumbnailImages.has(r.thumbnail));
 }
 
 function renderResults() {
@@ -403,16 +403,18 @@ function renderResults() {
         if (thumbnailImages.has(r.thumbnail)) {
             const imageUrl = thumbnailImages.get(r.thumbnail);
             thumb = `<img src="${imageUrl}" alt="Sichttest ${r.mac}" class="result-thumb" loading="lazy">`;
-        } else if (thumbnailFailures.has(r.thumbnail)) {
+        } else if (thumbnailFailures.has(r.thumbnail) ||
+            (thumbnailTestState === 'complete' && r.thumbnailAvailable === true)) {
             thumb = '<span class="result-thumb result-thumb-empty">Bild nicht abrufbar</span>';
         } else if (r.thumbnailAvailable === false && thumbnailTestState === 'complete') {
-            thumb = '<span class="result-thumb result-thumb-empty">Kein Bild gefunden</span>';
+            thumb = '<span class="result-thumb result-thumb-empty">Kein geeignetes Bild</span>';
         }
-        const imageUnavailable = thumbnailFailures.has(r.thumbnail);
+        const imageUnavailable = thumbnailFailures.has(r.thumbnail) ||
+            (thumbnailTestState === 'complete' && r.thumbnailAvailable === true && !thumbnailImages.has(r.thumbnail));
         const imageTestFailed = thumbnailTestState === 'complete' && r.thumbnailAvailable !== true;
         const status = imageUnavailable ? '❌ Bild nicht abrufbar'
-            : imageTestFailed ? '❌ Kein Bild gefunden'
-                : r.thumbnailAvailable === true ? '✅ Bildtest OK'
+            : imageTestFailed ? '❌ Kein geeignetes Bild'
+                : r.thumbnailAvailable === true && thumbnailImages.has(r.thumbnail) ? '✅ Bildtest OK'
                     : thumbnailTestState === 'error' ? '❌ Bildtest fehlgeschlagen' : '⏳ Bildtest offen';
         const statusClass = imageUnavailable || imageTestFailed ||
             (thumbnailTestState === 'error' && r.thumbnailAvailable !== true)
@@ -551,7 +553,23 @@ async function fetchThumbnails(baseEndpoint, uploadId, results) {
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const image = await response.blob();
             if (currentUploadId !== uploadId) return;
-            thumbnailImages.set(name, URL.createObjectURL(image));
+            const imageUrl = URL.createObjectURL(image);
+            try {
+                await new Promise((resolve, reject) => {
+                    const preview = new Image();
+                    preview.onload = resolve;
+                    preview.onerror = () => reject(new Error('Ungueltige Bilddatei'));
+                    preview.src = imageUrl;
+                });
+                if (currentUploadId !== uploadId) {
+                    URL.revokeObjectURL(imageUrl);
+                    return;
+                }
+                thumbnailImages.set(name, imageUrl);
+            } catch (error) {
+                URL.revokeObjectURL(imageUrl);
+                throw error;
+            }
         } catch (error) {
             if (currentUploadId !== uploadId) return;
             console.error('Sichttest-Bild konnte nicht geladen oder entfernt werden:', error);

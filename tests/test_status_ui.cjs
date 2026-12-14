@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-function createApp(statuses, { failImage = false } = {}) {
+function createApp(statuses, { failImage = false, invalidImage = false } = {}) {
     const elements = new Map();
     const events = {};
     let tick;
@@ -70,6 +70,12 @@ function createApp(statuses, { failImage = false } = {}) {
         URL: {
             createObjectURL() { return 'blob:thumbnail-1'; },
             revokeObjectURL(url) { revoked.push(url); },
+        },
+        Image: class {
+            set src(value) {
+                if (invalidImage) this.onerror();
+                else this.onload();
+            }
         },
         TextEncoder, console, alert() {},
         fetch: async (url, options = {}) => {
@@ -160,7 +166,7 @@ test('results downloads include only image-confirmed entries that match filters'
     assert.equal(app.elements.get('downloadTxtBtn').disabled, false);
     assert.match(app.elements.get('filterInfo').textContent, /2 davon mit erfolgreichem Bildtest/);
     assert.match(app.elements.get('resultsList').children[0].innerHTML, /✅ Bildtest OK/);
-    assert.match(app.elements.get('resultsList').children[1].innerHTML, /result-status-error">❌ Kein Bild gefunden/);
+    assert.match(app.elements.get('resultsList').children[1].innerHTML, /result-status-error">❌ Kein geeignetes Bild/);
     app.elements.get('filterRuntime').value = '5';
     app.filter();
     assert.match(app.elements.get('filterInfo').textContent, /1 davon mit erfolgreichem Bildtest/);
@@ -199,6 +205,47 @@ test('marks an unavailable preview with a red cross after the image test', async
     assert.equal(app.elements.get('downloadTxtBtn').disabled, true);
     app.downloadTxt();
     assert.equal(app.downloads.length, 0);
+});
+
+test('excludes an invalid or undecodable preview from results downloads', async () => {
+    const entry = {
+        mac: '00:1A:79:00:00:01', portal: 'https://example.test', runtime_days: 7, channel_count: 5,
+    };
+    const app = createApp([
+        { status: 'complete', tested: 1, working: [entry] },
+        {
+            status: 'complete', thumbnailTestStatus: 'complete', thumbnailTested: 1, tested: 1,
+            working: [{ ...entry, thumbnailAvailable: true, thumbnail: 'thumbnails/0123456789abcdef.jpg' }],
+        },
+    ], { invalidImage: true });
+
+    await app.start();
+    await app.tick();
+    await app.openResults();
+    assert.match(app.elements.get('resultsList').children[0].innerHTML, /❌ Bild nicht abrufbar/);
+    assert.equal(app.elements.get('downloadTxtBtn').disabled, true);
+    assert.deepEqual(app.revoked, ['blob:thumbnail-1']);
+    app.downloadTxt();
+    assert.equal(app.downloads.length, 0);
+});
+
+test('does not confirm an entry with an invalid thumbnail path', async () => {
+    const entry = {
+        mac: '00:1A:79:00:00:01', portal: 'https://example.test', runtime_days: 7, channel_count: 5,
+    };
+    const app = createApp([
+        { status: 'complete', tested: 1, working: [entry] },
+        {
+            status: 'complete', thumbnailTestStatus: 'complete', thumbnailTested: 1, tested: 1,
+            working: [{ ...entry, thumbnailAvailable: true, thumbnail: 'invalid.jpg' }],
+        },
+    ]);
+
+    await app.start();
+    await app.tick();
+    await app.openResults();
+    assert.match(app.elements.get('resultsList').children[0].innerHTML, /❌ Bild nicht abrufbar/);
+    assert.equal(app.elements.get('downloadTxtBtn').disabled, true);
 });
 
 test('reports invalid progress rather than showing an incorrect estimate', async () => {

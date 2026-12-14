@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -151,6 +152,90 @@ class StreamOnlyTests(unittest.TestCase):
                 False,
                 True,
             )
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg not installed")
+class BlackThumbnailTests(unittest.TestCase):
+    def test_black_and_dark_images_and_threshold(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            image = Path(temporary_directory) / "image.ppm"
+            for name, dark_pixels, dark_rgb, expected in (
+                ("black", 10000, 0, True),
+                ("at threshold", 9800, 0, True),
+                ("below threshold", 9700, 0, False),
+                ("dark gray", 10000, 32, False),
+            ):
+                with self.subTest(name=name):
+                    image.write_bytes(
+                        b"P6\n100 100\n255\n"
+                        + bytes([dark_rgb] * 3) * dark_pixels
+                        + bytes([255] * 3) * (10000 - dark_pixels)
+                    )
+                    self.assertEqual(test_macs.thumbnail_is_black(str(image)), expected)
+
+    def test_corrupt_image_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            image = Path(temporary_directory) / "broken.jpg"
+            image.write_bytes(b"not an image")
+            with self.assertRaisesRegex(ValueError, "Schwarzbildpruefung fehlgeschlagen"):
+                test_macs.thumbnail_is_black(str(image))
+
+    def test_jpeg_images_are_checked(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            for color, expected in (("black", True), ("0x202020", False)):
+                with self.subTest(color=color):
+                    image = Path(temporary_directory) / f"{color}.jpg"
+                    subprocess.run(
+                        [
+                            "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi",
+                            "-i", f"color=c={color}:s=100x100", "-frames:v", "1",
+                            "-threads", "1", str(image),
+                        ],
+                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                    )
+                    self.assertEqual(test_macs.thumbnail_is_black(str(image)), expected)
+
+    def test_black_image_is_rejected_and_another_channel_is_tried(self):
+        class Response:
+            def __init__(self, value):
+                self.value = value
+
+            def json(self):
+                return self.value
+
+        real_run = subprocess.run
+        captured = []
+
+        def fake_run(cmd, **kwargs):
+            if "-vf" in cmd:
+                return real_run(cmd, **kwargs)
+            captured.append(cmd[cmd.index("-i") + 1])
+            pixel = 0 if len(captured) == 1 else 80
+            Path(cmd[-1]).write_bytes(b"P6\n100 100\n255\n" + bytes([pixel] * 3) * 10000)
+            return SimpleNamespace(returncode=0, stderr=b"")
+
+        session = Mock()
+        session.headers = {}
+        responses = [
+            Response({"js": {"token": "token"}}),
+            Response({"js": {"id": 1}}),
+            Response({"js": {"data": [{"cmd": "intro"}, {"cmd": "black"}, {"cmd": "picture"}]}}),
+            Response({"js": {"cmd": "https://stream.example/black"}}),
+            Response({"js": {"cmd": "https://stream.example/picture"}}),
+        ]
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            with (
+                patch.object(test_macs.requests, "Session", return_value=session),
+                patch.object(test_macs, "_request_with_retry", side_effect=responses),
+                patch.object(test_macs.subprocess, "run", side_effect=fake_run),
+            ):
+                result = test_macs.test_mac(
+                    test_macs.MacEntry("https://portal.example", "00:1A:79:00:00:01"),
+                    temporary_directory,
+                )
+
+        self.assertTrue(result["working"])
+        self.assertEqual(captured, ["https://stream.example/black", "https://stream.example/picture"])
 
 
 class ThumbnailRequestTests(unittest.TestCase):
