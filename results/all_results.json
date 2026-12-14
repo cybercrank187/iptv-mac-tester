@@ -1,1 +1,86 @@
-[]
+[
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:A0:E2:95",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:6E:28:ED",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:BF:87:84",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:83:7F:63",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:08:E9:E1",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:C1:F9:37",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:5A:2F:9B",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:C2:02:DE",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:10:E3:66",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:08:4D:30",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:C3:C9:7C",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://moon4k.com:8080",
+    "mac": "00:1A:79:6E:2B:D1",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  }
+]
