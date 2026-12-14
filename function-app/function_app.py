@@ -154,11 +154,15 @@ def upload(req: func.HttpRequest) -> func.HttpResponse:
     blob_name = f"incoming/{now.strftime('%Y/%m/%d')}/{upload_id}.txt"
 
     try:
-        credential = DefaultAzureCredential()
-        blob_service = BlobServiceClient(
-            account_url=f"https://{account_name}.blob.core.windows.net",
-            credential=credential,
-        )
+        connection_string = os.getenv("AZURE_STORAGE_CONNECTION_STRING", "")
+        if connection_string:
+            blob_service = BlobServiceClient.from_connection_string(connection_string)
+        else:
+            credential = DefaultAzureCredential()
+            blob_service = BlobServiceClient(
+                account_url=f"https://{account_name}.blob.core.windows.net",
+                credential=credential,
+            )
         container_name = os.getenv("INCOMING_CONTAINER", "incoming")
         container = blob_service.get_container_client(container_name)
         container.upload_blob(

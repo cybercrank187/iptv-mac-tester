@@ -70,7 +70,28 @@ def parse_input(text: str) -> list[MacEntry]:
     """Erkennt automatisch Block-Format oder Einfach-Format."""
     if "Portal:" in text and "MAC:" in text:
         return _parse_block_format(text)
+    if "|" in text:
+        return _parse_pipe_format(text)
     return _parse_simple_format(text)
+
+
+def _parse_pipe_format(text: str) -> list[MacEntry]:
+    entries = []
+    for line in text.splitlines():
+        parts = [part.strip() for part in line.split("|")]
+        if len(parts) < 2:
+            continue
+        mac_m = re.fullmatch(r"[0-9A-Fa-f:]{17}", parts[0])
+        if not mac_m:
+            continue
+        portal = parts[1].rstrip("/")
+        runtime_days = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
+        entries.append(MacEntry(
+            portal=portal,
+            mac=parts[0].upper(),
+            runtime_days=runtime_days,
+        ))
+    return entries
 
 
 def _parse_block_format(text: str) -> list[MacEntry]:
