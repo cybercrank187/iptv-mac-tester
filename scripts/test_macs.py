@@ -81,6 +81,35 @@ def _normalize_mac(value: str) -> str | None:
     return ":".join(octet.zfill(2).upper() for octet in octets)
 
 
+def _extract_urls(text: str) -> tuple[list[str], list[str]]:
+    urls = []
+    labeled_urls = []
+    for match in URL_PATTERN.finditer(text):
+        url = match.group().rstrip(".,;:!?)]}>").rstrip("/")
+        try:
+            parsed = urlparse(url)
+            if not parsed.hostname or (parsed.port is not None and not 0 < parsed.port <= 65535):
+                continue
+        except ValueError:
+            continue
+        urls.append(url)
+        if re.search(r"\bportal(?:\s*[- ]?\s*(?:url|adresse|link))?\s*[:=]\s*$",
+                     text[:match.start()], re.IGNORECASE):
+            labeled_urls.append(url)
+    return urls, labeled_urls
+
+
+def describe_input_format(text: str) -> dict[str, int]:
+    urls, labeled_urls = _extract_urls(text)
+    return {
+        "macs": sum(1 for _ in MAC_PATTERN.finditer(text)),
+        "urls": len(urls),
+        "distinct_urls": len(set(urls)),
+        "labeled_portals": len(set(labeled_urls)),
+        "lines": len(text.splitlines()),
+    }
+
+
 def parse_input(text: str) -> list[MacEntry]:
     """Erkennt strukturierte Listen und Freitext mit eindeutiger Portal-URL."""
     mac_matches = list(MAC_PATTERN.finditer(text))
@@ -97,21 +126,7 @@ def parse_input(text: str) -> list[MacEntry]:
         if len(block_entries) == len(mac_matches):
             return block_entries
 
-    urls = []
-    labeled_urls = []
-    for match in URL_PATTERN.finditer(text):
-        url = match.group().rstrip(".,;:!?)]}>").rstrip("/")
-        try:
-            parsed = urlparse(url)
-            if not parsed.hostname or (parsed.port is not None and not 0 < parsed.port <= 65535):
-                continue
-        except ValueError:
-            continue
-        urls.append(url)
-        if re.search(r"\bportal(?:\s*[- ]?\s*(?:url|adresse|link))?\s*[:=]\s*$",
-                     text[:match.start()], re.IGNORECASE):
-            labeled_urls.append(url)
-
+    urls, labeled_urls = _extract_urls(text)
     distinct_urls = list(dict.fromkeys(urls))
     if not distinct_urls:
         return _parse_simple_format(text)
@@ -498,6 +513,8 @@ def main():
             print("Pool ist leer - nichts zu pruefen.")
             sys.exit(0)
         print("Keine Eintraege gefunden - Format pruefen.")
+        for text in texts:
+            print(f"Anonyme Formatdiagnose: {json.dumps(describe_input_format(text))}")
         os.makedirs(args.output, exist_ok=True)
         with open(os.path.join(args.output, "working.json"), "w", encoding="utf-8") as f:
             json.dump([], f)

@@ -6,10 +6,20 @@ import unittest
 from dataclasses import asdict
 from pathlib import Path
 
-from scripts.test_macs import parse_input
+from scripts.test_macs import describe_input_format, parse_input
 
 
 class MacParserTests(unittest.TestCase):
+    def test_format_diagnosis_contains_counts_only(self):
+        text = (
+            "Portal: https://private.example/path\n"
+            "Support: https://help.example\n"
+            "MAC: 02:11:22:33:44:55\n"
+        )
+        self.assertEqual(describe_input_format(text), {
+            "macs": 1, "urls": 2, "distinct_urls": 2, "labeled_portals": 1, "lines": 3,
+        })
+
     def test_extracts_url_and_multiple_macs_from_free_text(self):
         entries = parse_input(
             "Hallo! Die Adresse ist (https://example.test:8080/stalker). "
@@ -135,6 +145,26 @@ class MacParserTests(unittest.TestCase):
 
 
 class MacCliTests(unittest.TestCase):
+    def test_unparseable_input_reports_format_without_revealing_data(self):
+        script_path = Path(__file__).parents[1] / "scripts" / "test_macs.py"
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary_path = Path(temporary_directory)
+            input_path = temporary_path / "input.txt"
+            input_path.write_text(
+                "https://private.example/path und https://help.example "
+                "MAC 02:11:22:33:44:55",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, str(script_path), str(input_path), "-o", str(temporary_path / "output")],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('"macs": 1', result.stdout)
+            self.assertIn('"distinct_urls": 2', result.stdout)
+            self.assertNotIn("private.example", result.stdout)
+            self.assertNotIn("02:11:22:33:44:55", result.stdout)
+
     def test_unparseable_input_writes_empty_result_files(self):
         script_path = Path(__file__).parents[1] / "scripts" / "test_macs.py"
         with tempfile.TemporaryDirectory() as temporary_directory:
