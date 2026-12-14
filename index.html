@@ -95,6 +95,9 @@
     <div id="thumbnailTestStatus" class="filter-info" role="status" aria-live="polite">
       Bilder werden erst beim Öffnen dieser Seite geprüft.
     </div>
+    <p class="step">Bitte etwas Geduld: Der Bildtest kann mehrere Minuten dauern.
+      Lass den Browser-Tab geöffnet. Auch nach Abschluss kann es noch dauern,
+      bis bestätigte Treffer im Pool sichtbar sind.</p>
     <div id="resultsList" class="result-list"></div>
 
     <div class="results-actions">
@@ -118,6 +121,11 @@
     <div id="poolAuthSection" class="pool-section" style="display:none;">
       <h2>🔐 Admin-Bereich</h2>
       <p>Lade eine zufällige Auswahl aus allen bestätigt funktionierenden MACs.</p>
+      <p class="step">Neue Treffer erscheinen erst nach dem Bildtest und der
+        anschließenden Veröffentlichung im Pool. Das kann etwas dauern. Zum
+        Aktualisieren kurz auf eine andere Registerkarte und zurück zum Pool
+        wechseln. Die Browser-Seite nicht neu laden, sonst gehen die aktuellen
+        Testergebnisse verloren.</p>
       <div class="filter-group" style="max-width:300px;">
         <label>📥 Anzahl (1&ndash;100):</label>
         <input type="number" id="poolDownloadCount" min="1" max="100" value="50">
