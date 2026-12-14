@@ -16,6 +16,10 @@ FFmpeg ein Foto aus einem Live-Stream aufnehmen kann.
 6. Funktionierende MACs koennen als **TXT** oder **JSON** heruntergeladen werden
 7. Der gespeicherte Pool bleibt im Admin-Bereich verfuegbar
 
+Uploads werden ueber einen GitHub-Actions-Zeitplan alle 5 Minuten abgeholt;
+GitHub kann den Start verzoegern. Danach benoetigt der eigentliche Test je
+nach Portal und Anzahl der Eintraege weitere Zeit.
+
 ## Als Android-App installieren
 
 Die Webseite ist als installierbare PWA eingerichtet. Oeffne sie in Chrome auf
