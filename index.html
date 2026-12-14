@@ -45,7 +45,7 @@
         <strong>3.</strong> Die Liste wird serverseitig im <strong>Normalmodus (bis zu 3 Sender pro MAC)</strong> getestet. Die Kandidaten werden ueber die Kanalliste verteilt.
       </p>
       <p class="step">
-        <strong>4.</strong> Nach Abschluss werden die Ergebnisse direkt hier angezeigt. Funktionierende MACs koennen als <strong>TXT oder PDF</strong> heruntergeladen werden.
+        <strong>4.</strong> Nach Abschluss werden die Ergebnisse direkt hier angezeigt. Funktionierende MACs koennen als <strong>TXT oder JSON</strong> heruntergeladen werden.
       </p>
       <div id="runStatus" class="filter-info"></div>
     </div>
@@ -87,6 +87,7 @@
 
     <div class="results-actions">
       <button id="downloadTxtBtn" class="btn-secondary">📥 Gefilterte Liste als TXT</button>
+      <button id="downloadJsonBtn" class="btn-secondary">📥 Gefilterte Liste als JSON</button>
       <button id="refreshBtn" class="btn-secondary">🔄 Aktualisieren</button>
     </div>
   </div>
@@ -111,6 +112,7 @@
       </div>
       <div class="pool-actions">
         <button id="downloadPoolBtn" class="btn-secondary">📥 TXT herunterladen</button>
+        <button id="downloadPoolJsonBtn" class="btn-secondary">📥 JSON herunterladen</button>
         <button id="logoutBtn" class="btn-secondary">🚪 Abmelden</button>
       </div>
 

@@ -24,6 +24,7 @@ const filterInfo = document.getElementById('filterInfo');
 
 const resultsList = document.getElementById('resultsList');
 const downloadTxtBtn = document.getElementById('downloadTxtBtn');
+const downloadJsonBtn = document.getElementById('downloadJsonBtn');
 const refreshBtn = document.getElementById('refreshBtn');
 
 const poolLockedSection = document.getElementById('poolLockedSection');
@@ -31,6 +32,7 @@ const poolAuthSection = document.getElementById('poolAuthSection');
 const unlockPoolBtn = document.getElementById('unlockPoolBtn');
 const poolDownloadCount = document.getElementById('poolDownloadCount');
 const downloadPoolBtn = document.getElementById('downloadPoolBtn');
+const downloadPoolJsonBtn = document.getElementById('downloadPoolJsonBtn');
 const logoutBtn = document.getElementById('logoutBtn');
 const macFile = document.getElementById('macFile');
 const macList = document.getElementById('macList');
@@ -126,19 +128,16 @@ async function pollUploadResult(uploadId) {
             txtDownload.addEventListener('click', () =>
                 downloadFile(workingText, `tested_mac_results_${uploadId}.txt`, 'text/plain')
             );
-            const pdfDownload = document.createElement('button');
-            pdfDownload.className = 'btn-secondary';
-            pdfDownload.style.marginTop = '12px';
-            pdfDownload.textContent = '📥 Als PDF herunterladen';
-            pdfDownload.addEventListener('click', () => {
-                const pdf = createSimplePdf(
-                    status.working.map(r => `${r.mac}|${r.portal}|${r.runtime_days || 0}`)
-                );
-                downloadFile(pdf, `tested_mac_results_${uploadId}.pdf`, 'application/pdf');
-            });
+            const jsonDownload = document.createElement('button');
+            jsonDownload.className = 'btn-secondary';
+            jsonDownload.style.marginTop = '12px';
+            jsonDownload.textContent = '📥 Als JSON herunterladen';
+            jsonDownload.addEventListener('click', () =>
+                downloadFile(JSON.stringify(status.working, null, 2), `tested_mac_results_${uploadId}.json`, 'application/json;charset=utf-8')
+            );
             runStatus.appendChild(document.createElement('br'));
             runStatus.appendChild(txtDownload);
-            runStatus.appendChild(pdfDownload);
+            runStatus.appendChild(jsonDownload);
         } catch (err) {
             runStatus.textContent = `❌ Status konnte nicht geladen werden: ${err.message}`;
             clearInterval(uploadStatusTimer);
@@ -284,54 +283,39 @@ downloadTxtBtn.addEventListener('click', () => {
     downloadFile(text, `mac_results_${new Date().toISOString().split('T')[0]}.txt`, 'text/plain');
 });
 
+downloadJsonBtn.addEventListener('click', () => {
+    const filtered = getFiltered();
+    downloadFile(
+        JSON.stringify(filtered, null, 2),
+        `mac_results_${new Date().toISOString().split('T')[0]}.json`,
+        'application/json;charset=utf-8'
+    );
+});
+
 refreshBtn.addEventListener('click', loadResults);
 
-downloadPoolBtn.addEventListener('click', () => {
+function getRandomPoolSelection() {
     const count = Math.min(parseInt(poolDownloadCount.value) || 50, allResults.length);
     const shuffled = [...allResults].sort(() => Math.random() - 0.5).slice(0, count);
+    return shuffled;
+}
+
+downloadPoolBtn.addEventListener('click', () => {
+    const shuffled = getRandomPoolSelection();
+    const count = shuffled.length;
     const text = shuffled.map(r => `${r.mac}|${r.portal}|${r.runtime_days || 0}`).join('\n');
     downloadFile(text, `mac_pool_${count}_${new Date().toISOString().split('T')[0]}.txt`, 'text/plain');
 });
 
-function createSimplePdf(lines) {
-    const ascii = value => value
-        .replace(/[^\x20-\x7E]/g, '?')
-        .replace(/([\\()])/g, '\\$1');
-    const pageLines = [
-        'BT',
-        '/F1 12 Tf',
-        '50 790 Td',
-        '16 TL',
-        '(Test result) Tj',
-        'T*',
-    ];
-    lines.forEach(line => pageLines.push(`(${ascii(line)}) Tj`, 'T*'));
-    pageLines.push('ET');
-
-    const objects = [
-        '<< /Type /Catalog /Pages 2 0 R >>',
-        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
-        `<< /Length ${pageLines.join('\n').length + 1} >>\nstream\n${pageLines.join('\n')}\nendstream`,
-        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    ];
-
-    let pdf = '%PDF-1.4\n';
-    const offsets = [0];
-    objects.forEach((object, index) => {
-        offsets.push(pdf.length);
-        pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
-    });
-    const xrefOffset = pdf.length;
-    pdf += `xref\n0 ${objects.length + 1}\n`;
-    pdf += '0000000000 65535 f \n';
-    offsets.slice(1).forEach(offset => {
-        pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
-    });
-    pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n`;
-    pdf += `startxref\n${xrefOffset}\n%%EOF`;
-    return pdf;
-}
+downloadPoolJsonBtn.addEventListener('click', () => {
+    const shuffled = getRandomPoolSelection();
+    const count = shuffled.length;
+    downloadFile(
+        JSON.stringify(shuffled, null, 2),
+        `mac_pool_${count}_${new Date().toISOString().split('T')[0]}.json`,
+        'application/json;charset=utf-8'
+    );
+});
 
 function downloadFile(content, filename, type) {
     const blob = new Blob([content], { type });
@@ -342,7 +326,7 @@ function downloadFile(content, filename, type) {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ===== INIT =====

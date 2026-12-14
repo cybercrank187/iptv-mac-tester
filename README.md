@@ -13,7 +13,7 @@ FFmpeg ein Foto aus einem Live-Stream aufnehmen kann.
 3. Kein GitHub-Konto und kein Repository-Schreibzugriff sind fuer Benutzer erforderlich
 4. Die Liste wird im privaten Azure Blob Storage gespeichert und nach 24 Stunden automatisch geloescht
 5. Nach Abschluss erscheinen die Treffer auf derselben Seite
-6. Funktionierende MACs koennen einzeln als **TXT** oder **PDF** heruntergeladen werden
+6. Funktionierende MACs koennen als **TXT** oder **JSON** heruntergeladen werden
 
 Unterstuetzte Formate:
 
