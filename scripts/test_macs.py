@@ -53,6 +53,10 @@ MAC_PATTERN = re.compile(
     r")(?![0-9A-Za-z:])"
 )
 URL_PATTERN = re.compile(r"https?://[^\s<>\"'|]+", re.IGNORECASE)
+STRUCTURE_LABEL_PATTERN = re.compile(
+    r"\b(?:portal|mac|server|host|url|link|playlist|port|status|expiry|expires)\b",
+    re.IGNORECASE,
+)
 
 
 def _spread_indices(n: int, count: int) -> list[int]:
@@ -108,6 +112,40 @@ def describe_input_format(text: str) -> dict[str, int]:
         "labeled_portals": len(set(labeled_urls)),
         "lines": len(text.splitlines()),
     }
+
+
+def describe_input_structure(text: str) -> dict:
+    """Beschreibt relevante Zeilen ohne Adressen, Zugangsdaten oder Freitext."""
+    url_ids = {}
+    host_ids = {}
+    mac_ids = {}
+    lines = []
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        events = []
+        url_matches = list(URL_PATTERN.finditer(line))
+        mac_matches = list(MAC_PATTERN.finditer(line))
+        for match in url_matches:
+            urls, _ = _extract_urls(match.group())
+            if not urls:
+                continue
+            url = urls[0]
+            parsed = urlparse(url)
+            host = (parsed.hostname.lower(), parsed.port)
+            url_id = url_ids.setdefault(url, len(url_ids) + 1)
+            host_id = host_ids.setdefault(host, len(host_ids) + 1)
+            events.append((match.start(), f"url{url_id}@host{host_id}"))
+        for match in mac_matches:
+            mac = _normalize_mac(match.group())
+            mac_id = mac_ids.setdefault(mac, len(mac_ids) + 1)
+            events.append((match.start(), f"mac{mac_id}"))
+        if not events:
+            continue
+        for match in STRUCTURE_LABEL_PATTERN.finditer(line):
+            if not any(item.start() <= match.start() < item.end()
+                       for item in url_matches + mac_matches):
+                events.append((match.start(), match.group().lower()))
+        lines.append({"line": line_number, "events": [value for _, value in sorted(events)]})
+    return {"lines": lines[:200], "omitted_lines": max(0, len(lines) - 200)}
 
 
 def parse_input(text: str) -> list[MacEntry]:
@@ -515,6 +553,7 @@ def main():
         print("Keine Eintraege gefunden - Format pruefen.")
         for text in texts:
             print(f"Anonyme Formatdiagnose: {json.dumps(describe_input_format(text))}")
+            print(f"Anonyme Eingabestruktur: {json.dumps(describe_input_structure(text))}")
         os.makedirs(args.output, exist_ok=True)
         with open(os.path.join(args.output, "working.json"), "w", encoding="utf-8") as f:
             json.dump([], f)

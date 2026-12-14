@@ -6,10 +6,38 @@ import unittest
 from dataclasses import asdict
 from pathlib import Path
 
-from scripts.test_macs import describe_input_format, parse_input
+from scripts.test_macs import describe_input_format, describe_input_structure, parse_input
 
 
 class MacParserTests(unittest.TestCase):
+    def test_structure_reports_relationships_without_input_values(self):
+        text = (
+            "Kunde Geheimname\n"
+            "Portal: https://private.example/path?password=secret\n"
+            "MAC: 02:11:22:33:44:55\n"
+            "Playlist: https://private.example/playlist.m3u\n"
+            "MAC: 02:11:22:33:44:55 https://other.example\n"
+        )
+        structure = describe_input_structure(text)
+        self.assertEqual(structure, {
+            "lines": [
+                {"line": 2, "events": ["portal", "url1@host1"]},
+                {"line": 3, "events": ["mac", "mac1"]},
+                {"line": 4, "events": ["playlist", "url2@host1"]},
+                {"line": 5, "events": ["mac", "mac1", "url3@host2"]},
+            ],
+            "omitted_lines": 0,
+        })
+        for value in ("Geheimname", "private.example", "secret", "02:11:22:33:44:55"):
+            self.assertNotIn(value, json.dumps(structure))
+
+    def test_structure_reports_truncated_lines(self):
+        structure = describe_input_structure("\n".join(
+            "https://example.test" for _ in range(201)
+        ))
+        self.assertEqual(len(structure["lines"]), 200)
+        self.assertEqual(structure["omitted_lines"], 1)
+
     def test_format_diagnosis_contains_counts_only(self):
         text = (
             "Portal: https://private.example/path\n"

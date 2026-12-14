@@ -50,6 +50,10 @@ werden sollen. Ein Upload darf maximal 1 MiB (1.048.576 UTF-8-Bytes) und
 100 MAC-Adressen enthalten. Beim Einfuegen wird nur Text, nicht die
 Bilddatei selbst, uebernommen.
 
+Wenn keine Eintraege erkannt werden, enthalten die Workflow-Logs eine
+Formatdiagnose mit Zaehlern und anonymisierten Zeilenpositionen und
+Beziehungen zwischen URLs, Hosts und MACs, aber nicht deren Werte.
+
 Bei einer bestehenden Azure Function App muss neben dem Code auch die
 App-Einstellung `MAX_UPLOAD_BYTES` auf `1048576` aktualisiert werden; die
 Infrastrukturvorlagen enthalten den neuen Wert bereits.
