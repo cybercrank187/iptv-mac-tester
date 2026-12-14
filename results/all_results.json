@@ -1,10 +1,9 @@
 [
   {
-    "portal": "http://blauz.xyz:8080/c",
-    "mac": "00:1A:79:1A:6D:E4",
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B0:AE:59",
     "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 2464 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 2464
+    "working": false,
+    "reason": "ungueltige Antwort (kein JSON)"
   }
 ]
