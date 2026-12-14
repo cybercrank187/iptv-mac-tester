@@ -2,7 +2,7 @@ name: Recheck MAC Pool
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: '0 * * * *'
   workflow_dispatch:
     inputs:
       intensive:
@@ -12,6 +12,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: pool-recheck
+  cancel-in-progress: false
 
 jobs:
   recheck-pool:
@@ -33,6 +37,35 @@ jobs:
 
       - name: Recheck pool and prune dead MACs
         run: python scripts/test_macs.py --recheck-pool -o results -w 3 --discard-thumbnails ${{ inputs.intensive && '--intensive' || '' }}
+
+      - name: Recheck legacy entries once
+        run: |
+          if [ -f results/pool_unverified_legacy.json ] && [ ! -f results/pool_legacy_recheck.json ]; then
+            mkdir -p "$RUNNER_TEMP/legacy-pool"
+            cp results/pool_unverified_legacy.json "$RUNNER_TEMP/legacy-pool/pool.json"
+            python scripts/test_macs.py --recheck-pool -o "$RUNNER_TEMP/legacy-pool" -w 3 --discard-thumbnails ${{ inputs.intensive && '--intensive' || '' }}
+            python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from scripts.update_confirmed_pool import update_pool
+
+          legacy = Path(os.environ["RUNNER_TEMP"]) / "legacy-pool"
+          original = json.loads(Path("results/pool_unverified_legacy.json").read_text(encoding="utf-8"))
+          if original:
+              working = json.loads((legacy / "working.json").read_text(encoding="utf-8"))
+              tested = len(json.loads((legacy / "all_results.json").read_text(encoding="utf-8")))
+          else:
+              working, tested = [], 0
+          confirmed = [{**entry, "image_confirmed": True} for entry in working]
+          path = legacy / "confirmed.json"
+          path.write_text(json.dumps(confirmed), encoding="utf-8")
+          update_pool(str(path), "results")
+          Path("results/pool_legacy_recheck.json").write_text(
+              json.dumps({"tested": tested, "confirmed": len(confirmed)}), encoding="utf-8"
+          )
+          PY
+          fi
 
       - name: Commit results
         run: |

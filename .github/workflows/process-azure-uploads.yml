@@ -123,6 +123,7 @@ jobs:
           if blobs:
               subprocess.run(
                   ["python", "scripts/test_macs.py", str(upload_dir), "-o", "results",
+                   "--no-pool-update",
                    *[arg for path in result_files for arg in ("--reuse-results-file", str(path))]],
                   check=True,
               )
@@ -144,7 +145,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
-      contents: read
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -164,6 +165,7 @@ jobs:
         env:
           AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
           THUMBNAIL_UPLOAD_ID: ${{ inputs.thumbnail_upload_id }}
+          PUBLISH_CONFIRMED_POOL: '1'
         run: python -m scripts.process_thumbnail_request "$THUMBNAIL_UPLOAD_ID"
 
   validate-thumbnail-setup:
@@ -181,3 +183,6 @@ jobs:
         run: timeout 120s pip install --timeout 15 --retries 1 requests azure-storage-blob
       - name: Install ffmpeg
         run: bash scripts/install_ffmpeg.sh
+
+      - name: Verify image-confirmed pool
+        run: python -m unittest tests.test_mac_processing.ConfirmedPoolTests tests.test_mac_processing.ThumbnailRequestTests

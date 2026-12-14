@@ -4,6 +4,7 @@
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -37,6 +38,7 @@ def process_thumbnail_request(upload_id: str) -> None:
         raise ValueError("Ungueltiges Ergebnisformat")
 
     updated = [dict(result) for result in working]
+    confirmed = []
     uploaded_images = []
     try:
         with tempfile.TemporaryDirectory(prefix="iptv-thumbnails-") as temporary_directory:
@@ -62,7 +64,7 @@ def process_thumbnail_request(upload_id: str) -> None:
                     result = future.result()
                     completed += 1
                     thumbnail = result.get("thumbnail")
-                    if thumbnail:
+                    if thumbnail and result.get("working") is True:
                         image_path = thumb_dir / Path(thumbnail).name
                         image_name = Path(thumbnail).name
                         submissions.upload_blob(
@@ -74,6 +76,7 @@ def process_thumbnail_request(upload_id: str) -> None:
                         image_path.unlink()
                         updated[index]["thumbnail"] = thumbnail
                         updated[index]["thumbnailAvailable"] = True
+                        confirmed.append({**result, "image_confirmed": True})
                     else:
                         updated[index]["thumbnailAvailable"] = False
 
@@ -86,6 +89,15 @@ def process_thumbnail_request(upload_id: str) -> None:
                         flush=True,
                     )
 
+        if os.getenv("PUBLISH_CONFIRMED_POOL") == "1" and confirmed:
+            with tempfile.TemporaryDirectory(prefix="iptv-confirmed-") as directory:
+                confirmed_path = Path(directory) / "confirmed.json"
+                confirmed_path.write_text(json.dumps(confirmed), encoding="utf-8")
+                subprocess.run(
+                    ["bash", "scripts/publish_confirmed_pool.sh", str(confirmed_path)],
+                    check=True,
+                )
+
         payload["working"] = updated
         payload["thumbnailTestStatus"] = "complete"
         payload["thumbnailTested"] = len(updated)
@@ -95,7 +107,10 @@ def process_thumbnail_request(upload_id: str) -> None:
     except Exception as exc:
         payload["working"] = updated
         payload["thumbnailTestStatus"] = "error"
-        payload["thumbnailTestReason"] = "worker_failed"
+        payload["thumbnailTestReason"] = (
+            "Pool-Speicherung fehlgeschlagen" if isinstance(exc, subprocess.CalledProcessError)
+            else "worker_failed"
+        )
         status_blob.upload_blob(json.dumps(payload, ensure_ascii=False), overwrite=True)
         print(f"Thumbnail-Test fehlgeschlagen: {type(exc).__name__}", file=sys.stderr, flush=True)
         raise

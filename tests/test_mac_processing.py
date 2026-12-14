@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,7 @@ from azure.core.exceptions import ResourceModifiedError, ResourceNotFoundError
 from scripts import cleanup_thumbnails
 from scripts import process_thumbnail_request
 from scripts import test_macs
+from scripts import update_confirmed_pool
 from scripts.upload_progress import wait_with_progress
 
 
@@ -260,7 +262,7 @@ class ThumbnailRequestTests(unittest.TestCase):
         def fake_test_mac(entry, thumb_dir):
             image = Path(thumb_dir) / "0123456789abcdef.jpg"
             image.write_bytes(b"jpeg")
-            return {"thumbnail": "thumbnails/0123456789abcdef.jpg"}
+            return {"working": True, "thumbnail": "thumbnails/0123456789abcdef.jpg"}
 
         with (
             patch.dict("os.environ", {"AZURE_STORAGE_CONNECTION_STRING": "test"}),
@@ -282,6 +284,83 @@ class ThumbnailRequestTests(unittest.TestCase):
         submissions.delete_blob.assert_called_once_with(
             f"thumbnails/{upload_id}/0123456789abcdef.jpg"
         )
+
+    def test_only_confirmed_images_are_published_to_pool(self):
+        upload_id = "a" * 32
+        initial_payload = {
+            "status": "complete", "thumbnailTestStatus": "processing",
+            "working": [
+                {"portal": "https://portal.example", "mac": f"00:1A:79:00:00:0{i}", "runtime_days": 7}
+                for i in (1, 2)
+            ],
+        }
+        status_blob = Mock()
+        status_blob.download_blob.return_value.readall.return_value = json.dumps(initial_payload).encode()
+        submissions = Mock()
+        submissions.get_blob_client.return_value = status_blob
+        service = Mock()
+        service.get_container_client.return_value = submissions
+        published = []
+
+        def fake_test(entry, thumb_dir):
+            if entry.mac.endswith("02"):
+                return {"working": False}
+            image = Path(thumb_dir) / "0123456789abcdef.jpg"
+            image.write_bytes(b"jpeg")
+            return {
+                "portal": entry.portal, "mac": entry.mac, "runtime_days": 7,
+                "working": True, "thumbnail": f"thumbnails/{image.name}",
+            }
+
+        def publish(command, check):
+            published.extend(json.loads(Path(command[-1]).read_text()))
+
+        with (
+            patch.dict("os.environ", {"AZURE_STORAGE_CONNECTION_STRING": "test", "PUBLISH_CONFIRMED_POOL": "1"}),
+            patch.object(process_thumbnail_request.BlobServiceClient, "from_connection_string", return_value=service),
+            patch.object(process_thumbnail_request, "test_mac", side_effect=fake_test),
+            patch.object(process_thumbnail_request.subprocess, "run", side_effect=publish),
+            patch.object(process_thumbnail_request.time, "sleep"),
+        ):
+            process_thumbnail_request.process_thumbnail_request(upload_id)
+        self.assertEqual(len(published), 1)
+        self.assertTrue(published[0]["image_confirmed"])
+        self.assertTrue(published[0]["mac"].endswith("01"))
+        self.assertEqual(json.loads(status_blob.upload_blob.call_args.args[0])["thumbnailTestStatus"], "complete")
+
+    def test_pool_publish_failure_marks_the_image_test_as_failed(self):
+        upload_id = "a" * 32
+        initial_payload = {
+            "status": "complete", "thumbnailTestStatus": "processing",
+            "working": [{"portal": "https://portal.example", "mac": "00:1A:79:00:00:01"}],
+        }
+        status_blob = Mock()
+        status_blob.download_blob.return_value.readall.return_value = json.dumps(initial_payload).encode()
+        submissions = Mock()
+        submissions.get_blob_client.return_value = status_blob
+        service = Mock()
+        service.get_container_client.return_value = submissions
+
+        def fake_test(entry, thumb_dir):
+            image = Path(thumb_dir) / "0123456789abcdef.jpg"
+            image.write_bytes(b"jpeg")
+            return {"working": True, "thumbnail": f"thumbnails/{image.name}"}
+
+        with (
+            patch.dict("os.environ", {"AZURE_STORAGE_CONNECTION_STRING": "test", "PUBLISH_CONFIRMED_POOL": "1"}),
+            patch.object(process_thumbnail_request.BlobServiceClient, "from_connection_string", return_value=service),
+            patch.object(process_thumbnail_request, "test_mac", side_effect=fake_test),
+            patch.object(
+                process_thumbnail_request.subprocess, "run",
+                side_effect=subprocess.CalledProcessError(1, "publish"),
+            ),
+        ):
+            with self.assertRaises(subprocess.CalledProcessError):
+                process_thumbnail_request.process_thumbnail_request(upload_id)
+        status = json.loads(status_blob.upload_blob.call_args.args[0])
+        self.assertEqual(status["thumbnailTestStatus"], "error")
+        self.assertEqual(status["thumbnailTestReason"], "Pool-Speicherung fehlgeschlagen")
+        submissions.delete_blob.assert_called_once()
 
     def test_discard_mode_removes_image_after_stream_test(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -370,6 +449,126 @@ class ReuseResultTests(unittest.TestCase):
                     [test_macs.MacEntry("https://example.test", "00:1A:79:00:00:01")],
                     [str(result_file)], temporary_directory,
                 )
+
+
+class ConfirmedPoolTests(unittest.TestCase):
+    def test_stream_only_results_do_not_modify_the_pool(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "output"
+            output.mkdir()
+            old_pool = [{"mac": "00:1A:79:00:00:01", "portal": "https://example.test", "runtime_days": 7}]
+            (output / "pool.json").write_text(json.dumps(old_pool))
+            (output / "pool.txt").write_text("unchanged")
+            input_path = root / "input.txt"
+            input_path.write_text("https://example.test\n00:1A:79:00:00:02\n")
+            result = {
+                "portal": "https://example.test", "mac": "00:1A:79:00:00:02",
+                "runtime_days": 0, "working": True, "reason": "stream link",
+            }
+            args = ["test_macs.py", str(input_path), "-o", str(output), "--no-thumbnails"]
+            with patch.object(sys, "argv", args), patch.object(test_macs, "test_mac", return_value=result):
+                test_macs.main()
+            self.assertEqual(json.loads((output / "pool.json").read_text()), old_pool)
+            self.assertEqual((output / "pool.txt").read_text(), "unchanged")
+            self.assertEqual(json.loads((output / "working.json").read_text()), [result])
+            self.assertEqual(json.loads((output / "last_run.json").read_text())["pool_total"], 1)
+
+    def test_reused_stream_only_results_are_not_added_to_pool(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            input_path = root / "input.txt"
+            input_path.write_text("https://example.test\n00:1A:79:00:00:02\n")
+            result = {
+                "portal": "https://example.test", "mac": "00:1A:79:00:00:02",
+                "runtime_days": 0, "working": True, "reason": "stream link",
+            }
+            result_file = root / "results.json"
+            result_file.write_text(json.dumps([result]))
+            output = root / "output"
+            args = ["test_macs.py", str(input_path), "-o", str(output), "--reuse-results-file", str(result_file)]
+            with patch.object(sys, "argv", args):
+                test_macs.main()
+            self.assertEqual(json.loads((output / "pool.json").read_text()), [])
+            self.assertEqual(json.loads((output / "working.json").read_text()), [result])
+
+    def test_only_confirmed_entries_are_merged_and_image_paths_are_removed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            existing = {"mac": "00:1A:79:00:00:01", "portal": "https://example.test", "runtime_days": 7}
+            (root / "pool.json").write_text(json.dumps([existing]))
+            confirmed = {
+                "mac": "00:1A:79:00:00:02", "portal": "https://example.test",
+                "runtime_days": 2, "working": True, "image_confirmed": True,
+                "thumbnail": "thumbnails/0123456789abcdef.jpg", "playlist": "private",
+            }
+            source = root / "confirmed.json"
+            source.write_text(json.dumps([confirmed]))
+            update_confirmed_pool.update_pool(str(source), str(root))
+            pool = json.loads((root / "pool.json").read_text())
+            self.assertEqual(len(pool), 2)
+            self.assertEqual(pool[0], existing)
+            self.assertNotIn("thumbnail", pool[1])
+            self.assertNotIn("playlist", pool[1])
+            self.assertEqual(len(json.loads((root / "working_sample_10.json").read_text())), 2)
+
+            source.write_text(json.dumps([{**confirmed, "image_confirmed": False}]))
+            with self.assertRaisesRegex(ValueError, "nicht bildbestaetigt"):
+                update_confirmed_pool.update_pool(str(source), str(root))
+            self.assertEqual(json.loads((root / "pool.json").read_text()), pool)
+
+    @unittest.skipUnless(shutil.which("git"), "git not installed")
+    def test_pool_publisher_pushes_to_latest_main(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            remote = root / "remote.git"
+            checkout = root / "checkout"
+
+            def git(*args, cwd=root):
+                return subprocess.run(
+                    ["git", *args], cwd=cwd, check=True,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+
+            git("init", "--bare", str(remote))
+            git("init", "-b", "main", str(checkout))
+            git("config", "user.name", "Test", cwd=checkout)
+            git("config", "user.email", "test@example.test", cwd=checkout)
+            git("remote", "add", "origin", str(remote), cwd=checkout)
+            scripts = checkout / "scripts"
+            scripts.mkdir()
+            for name in ("test_macs.py", "update_confirmed_pool.py", "publish_confirmed_pool.sh"):
+                shutil.copyfile(Path(test_macs.__file__).parent / name, scripts / name)
+            (checkout / "results").mkdir()
+            (checkout / "results" / "pool.json").write_text("[]")
+            git("add", ".", cwd=checkout)
+            git("commit", "-m", "initial", cwd=checkout)
+            git("push", "origin", "main", cwd=checkout)
+
+            confirmed = root / "confirmed.json"
+            confirmed.write_text(json.dumps([{
+                "mac": "00:1A:79:00:00:02", "portal": "https://example.test",
+                "runtime_days": 2, "working": True, "image_confirmed": True,
+            }]))
+            wrapper_dir = root / "bin"
+            wrapper_dir.mkdir()
+            marker = root / "push-failed-once"
+            wrapper = wrapper_dir / "git"
+            wrapper.write_text(
+                "#!/bin/sh\n"
+                'if [ "$1" = push ] && [ ! -e "$TEST_PUSH_MARKER" ]; then\n'
+                '  : > "$TEST_PUSH_MARKER"\n  exit 1\nfi\n'
+                f'exec "{shutil.which("git")}" "$@"\n'
+            )
+            wrapper.chmod(0o755)
+            env = {**os.environ, "PATH": f"{wrapper_dir}:{os.environ['PATH']}", "TEST_PUSH_MARKER": str(marker)}
+            subprocess.run(
+                ["bash", "scripts/publish_confirmed_pool.sh", str(confirmed)],
+                cwd=checkout, env=env, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+            self.assertTrue(marker.exists())
+            result = git("show", "origin/main:results/pool.json", cwd=checkout)
+            self.assertEqual(json.loads(result.stdout)[0]["mac"], "00:1A:79:00:00:02")
 
 
 class ProgressTests(unittest.TestCase):

@@ -15,7 +15,12 @@ aufgenommen.
 4. Die Eingabeliste wird nach der Verarbeitung entfernt.
 5. Nach Abschluss erscheinen die Treffer direkt unter dem Teststatus; der Bildtest startet erst beim Öffnen der Ergebnisseite. Die Bilder werden nur vorübergehend zur Übertragung gespeichert, beim Abruf gelöscht und im Browser bis zum Leeren der Ergebnisse angezeigt.
 6. Auf der Ergebnisseite enthalten die **TXT**- und **JSON**-Downloads nur Einträge mit erfolgreichem Bildtest und abrufbarer Vorschau, die den Filtern entsprechen. Der Download auf der ersten Seite enthält weiterhin die Stream-Link-Treffer.
-7. Der gespeicherte Pool bleibt im Admin-Bereich verfuegbar
+7. Erst nach erfolgreichem Bildtest werden Treffer im Admin-Pool gespeichert.
+   Der Pool wird stündlich erneut mit einem Bildtest geprüft; nicht bestätigte
+   Einträge werden entfernt. GitHub kann geplante Läufe verzögern oder auslassen.
+   Vor der Umstellung vorhandene, nicht eindeutig bildbestätigte Einträge liegen
+   getrennt in `results/pool_unverified_legacy.json` und werden einmalig erneut
+   geprüft. Nur dabei bildbestätigte Treffer kommen zurück in den aktiven Pool.
 
 Auf der Ergebnisseite zeigt ein rotes Kreuz, wenn kein geeignetes Bild gefunden
 wurde oder die Bildvorschau nicht abgerufen werden konnte. Ein Bild gilt als

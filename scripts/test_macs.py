@@ -538,6 +538,27 @@ def redact(entry: dict) -> dict:
     return {k: v for k, v in entry.items() if k != "playlist"}
 
 
+def write_pool_files(output_dir: str, pool_list: list[dict]) -> None:
+    os.makedirs(output_dir, exist_ok=True)
+    with open(os.path.join(output_dir, "pool.json"), "w", encoding="utf-8") as f:
+        json.dump(pool_list, f, indent=2, ensure_ascii=False)
+    with open(os.path.join(output_dir, "pool.txt"), "w", encoding="utf-8") as f:
+        for r in pool_list:
+            f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
+
+    shuffled = pool_list.copy()
+    random.shuffle(shuffled)
+    with open(os.path.join(output_dir, "working_shuffled.json"), "w", encoding="utf-8") as f:
+        json.dump(shuffled, f, indent=2, ensure_ascii=False)
+    for n in (10, 50, 100):
+        sample = shuffled[:n]
+        with open(os.path.join(output_dir, f"working_sample_{n}.json"), "w", encoding="utf-8") as f:
+            json.dump(sample, f, indent=2, ensure_ascii=False)
+        with open(os.path.join(output_dir, f"working_sample_{n}.txt"), "w", encoding="utf-8") as f:
+            for r in sample:
+                f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
+
+
 def reuse_results(entries: list[MacEntry], result_files: list[str], thumb_dir: str) -> list[dict]:
     cached = {}
     for result_file in result_files:
@@ -589,6 +610,8 @@ def main():
                      help="Stream-Links pruefen, aber keine Bilder aufnehmen.")
     ap.add_argument("--discard-thumbnails", action="store_true",
                      help="Bilder nur temporaer fuer den Sichttest verwenden.")
+    ap.add_argument("--no-pool-update", action="store_true",
+                     help="Testergebnisse ausgeben, ohne den gespeicherten Pool zu veraendern.")
     ap.add_argument("--limit", type=int, default=0, help="Nur erste N Eintraege testen (0 = alle)")
     ap.add_argument("--recheck-pool", action="store_true",
                      help="Statt neuer Liste: alle vorhandenen Pool-Eintraege erneut testen "
@@ -599,9 +622,11 @@ def main():
                           "(langsamer, aber findet mehr Treffer bei knappen Accounts).")
     args = ap.parse_args()
 
+    if args.no_thumbnails:
+        args.no_pool_update = True
     recheck_mode = args.recheck_pool
-    if recheck_mode and args.reuse_results_file:
-        ap.error("--reuse-results-file kann nicht mit --recheck-pool kombiniert werden.")
+    if recheck_mode and (args.reuse_results_file or args.no_pool_update):
+        ap.error("--reuse-results-file und --no-pool-update koennen nicht mit --recheck-pool kombiniert werden.")
     if args.discard_thumbnails and (args.no_thumbnails or args.reuse_results_file):
         ap.error("--discard-thumbnails kann nicht mit --no-thumbnails oder --reuse-results-file kombiniert werden.")
     pool_path = os.path.join(args.output, "pool.json")
@@ -704,7 +729,12 @@ def main():
 
     os.makedirs(args.output, exist_ok=True)
 
-    if recheck_mode:
+    if args.no_pool_update:
+        pool_list = []
+        if os.path.exists(pool_path):
+            with open(pool_path, "r", encoding="utf-8") as f:
+                pool_list = json.load(f)
+    elif recheck_mode:
         # Recheck: der Pool wird ERSETZT, nicht ergaenzt. Jeder Eintrag, der
         # diesmal nicht mehr funktioniert, fliegt sofort raus.
         removed = len(entries) - len(working)
@@ -721,16 +751,16 @@ def main():
             with open(pool_path, "r", encoding="utf-8") as f:
                 for entry in json.load(f):
                     pool[(entry["mac"], entry["portal"])] = entry
-        for entry in working:
+        pool_working = (
+            [entry for entry in working if entry.get("thumbnail") or entry.get("image_confirmed") is True]
+            if args.reuse_results_file else working
+        )
+        for entry in pool_working:
             pool[(entry["mac"], entry["portal"])] = redact(entry)
         pool_list = list(pool.values())
 
-    with open(pool_path, "w", encoding="utf-8") as f:
-        json.dump(pool_list, f, indent=2, ensure_ascii=False)
-
-    with open(os.path.join(args.output, "pool.txt"), "w", encoding="utf-8") as f:
-        for r in pool_list:
-            f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
+    if not args.no_pool_update:
+        write_pool_files(args.output, pool_list)
 
     working_public = [redact(r) for r in working]
 
@@ -740,23 +770,6 @@ def main():
     with open(os.path.join(args.output, "working.txt"), "w", encoding="utf-8") as f:
         for r in working_public:
             f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
-
-    # Zufaellig gemischte Variante fuer Pool-Abruf (statische Seite kann nicht
-    # pro Request zufaellig liefern, daher bei jedem Testlauf neu gemischt).
-    # Basiert auf dem GESAMTEN Pool, nicht nur dem letzten Testlauf.
-    shuffled = pool_list.copy()
-    random.shuffle(shuffled)
-
-    with open(os.path.join(args.output, "working_shuffled.json"), "w", encoding="utf-8") as f:
-        json.dump(shuffled, f, indent=2, ensure_ascii=False)
-
-    for n in (10, 50, 100):
-        sample = shuffled[:n]
-        with open(os.path.join(args.output, f"working_sample_{n}.json"), "w", encoding="utf-8") as f:
-            json.dump(sample, f, indent=2, ensure_ascii=False)
-        with open(os.path.join(args.output, f"working_sample_{n}.txt"), "w", encoding="utf-8") as f:
-            for r in sample:
-                f.write(f"{r['mac']}|{r['portal']}|{r['runtime_days']}\n")
 
     # all_results enthaelt auch fehlgeschlagene Eintraege (fuer Debugging) -
     # ebenfalls redaktiert, da dies unter args.output (= oeffentlich/Pages) liegt.
