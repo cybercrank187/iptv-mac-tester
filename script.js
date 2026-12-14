@@ -124,6 +124,13 @@ async function pollUploadResult(uploadId) {
             statDate.textContent = new Date().toLocaleString('de-DE');
             renderResults();
 
+            if (status.status === 'error') {
+                runStatus.textContent = status.reason === 'no_valid_entries'
+                    ? '❌ Keine gueltigen MAC-Eintraege gefunden. Bitte Eingabeformat pruefen.'
+                    : '❌ Der Test konnte nicht abgeschlossen werden.';
+                return;
+            }
+
             if (currentResults.length === 0) {
                 runStatus.innerHTML = `❌ Test abgeschlossen: <strong>0 von ${status.tested} Eintraegen funktionieren</strong>.`;
                 return;

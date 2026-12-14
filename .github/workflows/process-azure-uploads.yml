@@ -70,14 +70,17 @@ jobs:
               )
               working = json.loads((result_dir / "working.json").read_text(encoding="utf-8"))
               all_results = json.loads((result_dir / "all_results.json").read_text(encoding="utf-8"))
-              payload = json.dumps({
-                  "status": "complete",
+              payload_data = {
+                  "status": "complete" if all_results else "error",
                   "uploadId": upload_id,
                   "tested": len(all_results),
                   "working": working,
-              }, ensure_ascii=False).encode("utf-8")
+              }
+              if not all_results:
+                  payload_data["reason"] = "no_valid_entries"
+              payload = json.dumps(payload_data, ensure_ascii=False).encode("utf-8")
               submissions.upload_blob(name=f"{upload_id}.json", data=payload, overwrite=True)
-              print(f"Completed upload {upload_id}: {len(working)} working")
+              print(f"Completed upload {upload_id}: {len(working)} working, {len(all_results)} tested")
 
           if blobs:
               subprocess.run(

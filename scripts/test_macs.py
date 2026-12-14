@@ -410,6 +410,8 @@ def main():
             json.dump([], f)
         with open(os.path.join(args.output, "working.txt"), "w", encoding="utf-8") as f:
             f.write("")
+        with open(os.path.join(args.output, "all_results.json"), "w", encoding="utf-8") as f:
+            json.dump([], f)
         sys.exit(0)
 
     results = []

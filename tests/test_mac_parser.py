@@ -1,4 +1,9 @@
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from scripts.test_macs import parse_input
 
@@ -12,6 +17,27 @@ class MacParserTests(unittest.TestCase):
         self.assertEqual(len(entries), 1)
         self.assertEqual(entries[0].mac, "00:1A:79:BD:46:32")
         self.assertEqual(entries[0].runtime_days, 27)
+
+
+class MacCliTests(unittest.TestCase):
+    def test_unparseable_input_writes_empty_result_files(self):
+        script_path = Path(__file__).parents[1] / "scripts" / "test_macs.py"
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary_path = Path(temporary_directory)
+            input_path = temporary_path / "input.txt"
+            output_path = temporary_path / "output"
+            input_path.write_text("This file has no MAC entries.", encoding="utf-8")
+
+            result = subprocess.run(
+                [sys.executable, str(script_path), str(input_path), "-o", str(output_path)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads((output_path / "all_results.json").read_text()), [])
+            self.assertEqual(json.loads((output_path / "working.json").read_text()), [])
 
 
 if __name__ == "__main__":
