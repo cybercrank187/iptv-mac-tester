@@ -1,4 +1,6 @@
 // ===== KONSTANTEN =====
+const ADMIN_CODE = '00001212';
+const ADMIN_AUTH_KEY = 'admin_auth';
 const DARK_MODE_KEY = 'dark_mode';
 const RESULTS_URL = 'results/pool.json';
 const LAST_RUN_URL = 'results/last_run.json';
@@ -180,7 +182,7 @@ applyDarkMode(localStorage.getItem(DARK_MODE_KEY) === '1');
 
 // ===== ADMIN AUTH =====
 function isAdminAuth() {
-    return true;
+    return localStorage.getItem(ADMIN_AUTH_KEY) === 'true';
 }
 
 function updatePoolView() {
@@ -194,11 +196,17 @@ function updatePoolView() {
 }
 
 unlockPoolBtn.addEventListener('click', () => {
-    alert('Der Browser-Admin-Bereich wurde deaktiviert. Keine Zugangsdaten werden im Frontend gespeichert.');
+    const code = prompt('🔐 Admin-Code eingeben:');
+    if (code === ADMIN_CODE) {
+        localStorage.setItem(ADMIN_AUTH_KEY, 'true');
+        updatePoolView();
+    } else if (code !== null) {
+        alert('❌ Code falsch');
+    }
 });
 
 logoutBtn.addEventListener('click', () => {
-    localStorage.removeItem('admin_auth');
+    localStorage.removeItem(ADMIN_AUTH_KEY);
     updatePoolView();
 });
 
