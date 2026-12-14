@@ -26,6 +26,10 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:
 .dark-toggle:hover { background: rgba(255,255,255,0.35); }
 .header h1 { font-size: 2.8em; margin-bottom: 10px; font-weight: 700; }
 .header p { font-size: 1.1em; opacity: 0.95; }
+.install-app-btn { margin-top: 18px; padding: 11px 20px; border: 1px solid rgba(255,255,255,0.65); border-radius: 999px; background: rgba(255,255,255,0.16); color: white; font-size: 1em; font-weight: 600; cursor: pointer; }
+.install-app-btn:hover { background: rgba(255,255,255,0.28); }
+.install-app-btn:disabled { opacity: 0.65; cursor: wait; }
+.install-app-btn[hidden] { display: none; }
 .tabs { display: flex; border-bottom: 3px solid var(--border-color); background: var(--panel-bg); }
 .tab-btn { flex: 1; padding: 18px; background: none; border: none; font-size: 1.05em; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: all 0.3s; border-bottom: 4px solid transparent; margin-bottom: -3px; }
 .tab-btn:hover { color: #667eea; }
@@ -97,4 +101,14 @@ textarea { resize: vertical; min-height: 150px !important; }
     .btn-secondary, .btn-primary { width: 100%; margin-right: 0; }
     .results-actions, .pool-actions { flex-direction: column; }
     .result-item { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 480px) {
+    body { padding: 8px; }
+    .header { padding: 64px 14px 22px; }
+    .header h1 { font-size: clamp(1.7rem, 8vw, 2.25rem); }
+    .header p { font-size: 0.95em; }
+    .tabs { overflow-x: auto; }
+    .tab-btn { min-width: 94px; padding: 13px 8px; font-size: 0.9em; }
+    .tab-content { padding: 14px; }
+    .form-section, .filter-section { padding: 16px; }
 }

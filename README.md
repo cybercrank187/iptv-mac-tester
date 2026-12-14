@@ -16,6 +16,13 @@ FFmpeg ein Foto aus einem Live-Stream aufnehmen kann.
 6. Funktionierende MACs koennen als **TXT** oder **JSON** heruntergeladen werden
 7. Der gespeicherte Pool bleibt im Admin-Bereich verfuegbar
 
+## Als Android-App installieren
+
+Die Webseite ist als installierbare PWA eingerichtet. Oeffne sie in Chrome auf
+Android und waehle **App installieren** (oder im Browser-Menue **App installieren** /
+**Zum Startbildschirm hinzufuegen**). Die Oberflaeche kann offline geoeffnet
+werden; Uploads und Live-Tests benoetigen weiterhin eine Internetverbindung.
+
 Unterstuetzte Formate:
 
 - Einfaches Format: erste Zeile Portal, danach eine MAC-Adresse pro Zeile
@@ -49,5 +56,8 @@ infra/               Azure-Infrastrukturvorlagen
 scripts/test_macs.py Test-Skript (Handshake, Kanalliste, Foto)
 .github/workflows/   Automatische Verarbeitung und Ergebnisse
 Repository-Wurzel    Webseite (index.html, script.js, style.css)
+manifest.webmanifest Installationsname, Startpfad und Android-Icons
+service-worker.js    Offline-App-Shell, ohne Ergebnis- oder API-Cache
+icons/               App-Icons fuer Android
 results/             Oeffentlich sichtbare Testergebnisse
 ```

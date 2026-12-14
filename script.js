@@ -37,10 +37,50 @@ const logoutBtn = document.getElementById('logoutBtn');
 const macFile = document.getElementById('macFile');
 const macList = document.getElementById('macList');
 const submitMacListBtn = document.getElementById('submitMacListBtn');
+const installAppBtn = document.getElementById('installAppBtn');
 
 let currentResults = [];
 let adminPoolResults = [];
 let uploadStatusTimer = null;
+let deferredInstallPrompt = null;
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+            .catch(error => console.error('PWA-Service-Worker konnte nicht registriert werden:', error));
+    });
+}
+
+window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installAppBtn.hidden = false;
+});
+
+installAppBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+
+    installAppBtn.disabled = true;
+    try {
+        await deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome !== 'accepted') {
+            runStatus.textContent = 'Installation nicht abgeschlossen. Du kannst sie im Chrome-Menue erneut starten.';
+        }
+        installAppBtn.hidden = true;
+        deferredInstallPrompt = null;
+    } catch (error) {
+        console.error('PWA-Installation konnte nicht gestartet werden:', error);
+        runStatus.textContent = 'Installation nicht gestartet. Bitte in Chrome das Menue „App installieren“ waehlen.';
+    } finally {
+        installAppBtn.disabled = false;
+    }
+});
+
+window.addEventListener('appinstalled', () => {
+    installAppBtn.hidden = true;
+    deferredInstallPrompt = null;
+});
 
 // ===== MAC-LISTEN OHNE REPOSITORY-SCHREIBRECHT EINREICHEN =====
 macFile.addEventListener('change', async () => {
