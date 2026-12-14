@@ -1,0 +1,35 @@
+name: Clean up temporary test images
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/cleanup-thumbnails.yml'
+      - 'scripts/cleanup_thumbnails.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanup-temporary-test-images
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Azure Blob Storage SDK
+        run: pip install azure-storage-blob
+      - name: Delete abandoned test images
+        env:
+          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+        run: python -m scripts.cleanup_thumbnails

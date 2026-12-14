@@ -3,14 +3,69 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, call, patch
 
 import requests
+from azure.core.exceptions import ResourceModifiedError, ResourceNotFoundError
 
+from scripts import cleanup_thumbnails
 from scripts import process_thumbnail_request
 from scripts import test_macs
 from scripts.upload_progress import wait_with_progress
+
+
+class ThumbnailCleanupTests(unittest.TestCase):
+    def test_only_old_test_images_are_deleted(self):
+        now = datetime(2026, 12, 14, tzinfo=timezone.utc)
+        old = now - timedelta(minutes=10)
+        prefix = "thumbnails/" + "a" * 32 + "/"
+        container = Mock()
+        container.list_blobs.return_value = [
+            SimpleNamespace(name=prefix + "0123456789abcdef.jpg", last_modified=old),
+            SimpleNamespace(name=prefix + "fedcba9876543210.jpg", last_modified=old + timedelta(seconds=1)),
+            SimpleNamespace(name=prefix + "other.json", last_modified=old - timedelta(days=1)),
+        ]
+
+        self.assertEqual(cleanup_thumbnails.cleanup_thumbnails(container, now), 1)
+        container.list_blobs.assert_called_once_with(name_starts_with="thumbnails/")
+        container.delete_blob.assert_called_once_with(
+            prefix + "0123456789abcdef.jpg", if_unmodified_since=old,
+        )
+
+    def test_image_deleted_or_changed_during_cleanup_is_skipped(self):
+        now = datetime(2026, 12, 14, tzinfo=timezone.utc)
+        container = Mock()
+        container.list_blobs.return_value = [
+            SimpleNamespace(
+                name=f"thumbnails/{'a' * 32}/{number:016x}.jpg",
+                last_modified=now - timedelta(minutes=20),
+            )
+            for number in range(3)
+        ]
+        container.delete_blob.side_effect = [
+            ResourceNotFoundError("already deleted"),
+            ResourceModifiedError("changed"),
+            None,
+        ]
+
+        self.assertEqual(cleanup_thumbnails.cleanup_thumbnails(container, now), 1)
+        self.assertEqual(container.delete_blob.call_count, 3)
+
+    def test_storage_errors_are_not_silently_ignored(self):
+        now = datetime(2026, 12, 14, tzinfo=timezone.utc)
+        container = Mock()
+        container.list_blobs.return_value = [
+            SimpleNamespace(
+                name=f"thumbnails/{'a' * 32}/0123456789abcdef.jpg",
+                last_modified=now - timedelta(minutes=20),
+            )
+        ]
+        container.delete_blob.side_effect = OSError("storage unavailable")
+        with self.assertRaises(OSError):
+            cleanup_thumbnails.cleanup_thumbnails(container, now)
 
 
 class RetryTests(unittest.TestCase):
