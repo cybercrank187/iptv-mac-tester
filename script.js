@@ -180,7 +180,7 @@ applyDarkMode(localStorage.getItem(DARK_MODE_KEY) === '1');
 
 // ===== ADMIN AUTH =====
 function isAdminAuth() {
-    return false;
+    return true;
 }
 
 function updatePoolView() {
