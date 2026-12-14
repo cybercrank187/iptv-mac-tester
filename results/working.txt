@@ -1,9 +1,14 @@
 00:1A:79:B0:AE:59|http://dsaiiiilllliillsad.cdnip.online:8080|2
 00:1A:79:BD:50:34|http://dsaiiiilllliillsad.cdnip.online:8080|25
 00:1A:79:BD:74:87|http://dsaiiiilllliillsad.cdnip.online:8080|6
-00:1A:79:BF:F5:4E|http://dsaiiiilllliillsad.cdnip.online:8080|72
 00:1A:79:BD:46:32|http://dsaiiiilllliillsad.cdnip.online:8080|27
 00:1A:79:BD:49:7F|http://dsaiiiilllliillsad.cdnip.online:8080|17
 00:1A:79:BF:E0:05|http://dsaiiiilllliillsad.cdnip.online:8080|35
 00:1A:79:BE:94:D0|http://dsaiiiilllliillsad.cdnip.online:8080|3
 00:1A:79:BE:89:AE|http://dsaiiiilllliillsad.cdnip.online:8080|0
+00:2A:01:91:1A:6A|http://000.clubxxc.com:8080/c|0
+A0:BB:3E:00:27:E6|http://000.clubxxc.com:8080/c|0
+00:1A:79:08:ED:42|http://000.clubxxc.com:8080/c|0
+00:1A:79:08:ED:41|http://000.clubxxc.com:8080/c|0
+00:1A:79:1A:6D:E4|http://blauz.xyz:8080/c|0
+00:1A:79:08:EB:83|http://000.clubxxc.com:8080/c|0
