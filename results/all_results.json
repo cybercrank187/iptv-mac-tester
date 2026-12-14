@@ -1,89 +1,244 @@
 [
   {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:04:2F:8F",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Kanalliste vorhanden (12019), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 12019
+    "portal": "http://exchange.jinbox.nl:80",
+    "mac": "00:1A:79:B0:33:25",
+    "runtime_days": 58,
+    "working": true,
+    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4678
   },
   {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:32:9E:BB",
-    "runtime_days": 0,
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B0:AE:59",
+    "runtime_days": 2,
     "working": false,
-    "reason": "Kanalliste vorhanden (12019), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 12019
+    "reason": "ungueltige Antwort (kein JSON)"
   },
   {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:3A:4A:6A",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Kanalliste vorhanden (12019), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 12019
-  },
-  {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:B4:0E:EE",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Kanalliste vorhanden (5218), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 5218
-  },
-  {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:1D:12:72",
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B1:F1:15",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 12019 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 12019,
-    "thumbnail": "thumbnails/19fb6a8d44c3b019.jpg"
+    "reason": "OK - 8142 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 8142
   },
   {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:59:00:C2",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Kanalliste vorhanden (12019), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 12019
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B1:F9:18",
+    "runtime_days": 54,
+    "working": true,
+    "reason": "OK - 2645 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 2645
   },
   {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:AF:5C:8B",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Kanalliste vorhanden (12019), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 12019
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B2:56:30",
+    "runtime_days": 3,
+    "working": true,
+    "reason": "OK - 7265 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 7265
   },
   {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:14:8F:11",
-    "runtime_days": 0,
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:B2:B9:EE",
+    "runtime_days": 78,
     "working": false,
-    "reason": "Profil blockiert: STB is blocked.<br>Please call your provider.<br>MAC: 00:1A:79:14:8F:11"
+    "reason": "ungueltige Antwort (kein JSON)"
   },
   {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:C7:0F:4F",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Kanalliste vorhanden (1221), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 1221
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BB:4E:B0",
+    "runtime_days": 1,
+    "working": true,
+    "reason": "OK - 16664 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 16664
   },
   {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:47:5C:8D",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Profil blockiert: STB is blocked.<br>Please call your provider.<br>MAC: 00:1A:79:47:5C:8D"
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:51:C7",
+    "runtime_days": 57,
+    "working": true,
+    "reason": "OK - 17214 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 17214
   },
   {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:62:B5:1E",
-    "runtime_days": 0,
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:49:5D",
+    "runtime_days": 30,
+    "working": true,
+    "reason": "OK - 8302 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 8302
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:4D:11",
+    "runtime_days": 6,
+    "working": true,
+    "reason": "OK - 13828 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 13828
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:46:32",
+    "runtime_days": 27,
+    "working": true,
+    "reason": "OK - 5822 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 5822
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:50:34",
+    "runtime_days": 25,
+    "working": true,
+    "reason": "OK - 904 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 904
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:5C:AB",
+    "runtime_days": 4,
+    "working": true,
+    "reason": "OK - 904 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 904
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:4F:96",
+    "runtime_days": 27,
     "working": false,
-    "reason": "Kanalliste vorhanden (12019), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 12019
+    "reason": "ungueltige Antwort (kein JSON)"
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:66:3B",
+    "runtime_days": 6,
+    "working": true,
+    "reason": "OK - 1270 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 1270
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:74:87",
+    "runtime_days": 6,
+    "working": true,
+    "reason": "OK - 2809 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 2809
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:49:7F",
+    "runtime_days": 17,
+    "working": true,
+    "reason": "OK - 904 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 904
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:5E:54",
+    "runtime_days": 3,
+    "working": true,
+    "reason": "OK - 3833 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 3833
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BE:94:D0",
+    "runtime_days": 3,
+    "working": true,
+    "reason": "OK - 2263 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 2263
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BE:89:AE",
+    "runtime_days": 15,
+    "working": true,
+    "reason": "OK - 6740 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 6740
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BE:89:54",
+    "runtime_days": 4,
+    "working": true,
+    "reason": "OK - 17214 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 17214
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BE:87:EB",
+    "runtime_days": 21,
+    "working": true,
+    "reason": "OK - 17214 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 17214
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BE:85:F1",
+    "runtime_days": 25,
+    "working": true,
+    "reason": "OK - 336 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 336
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BF:22:2D",
+    "runtime_days": 57,
+    "working": true,
+    "reason": "OK - 4460 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4460
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BF:9C:28",
+    "runtime_days": 33,
+    "working": false,
+    "reason": "ungueltige Antwort (kein JSON)"
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BF:BB:58",
+    "runtime_days": 4,
+    "working": true,
+    "reason": "OK - 2908 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 2908
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BF:E0:05",
+    "runtime_days": 35,
+    "working": true,
+    "reason": "OK - 17187 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 17187
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BF:FB:5F",
+    "runtime_days": 96,
+    "working": true,
+    "reason": "OK - 2320 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 2320
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BF:F5:4E",
+    "runtime_days": 72,
+    "working": true,
+    "reason": "OK - 13619 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 13619
+  },
+  {
+    "portal": "http://5050mnkz5.3040506d.xyz:8080",
+    "mac": "00:1A:79:B1:08:54",
+    "runtime_days": 19,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://5050mnkz5.3040506d.xyz:8080",
+    "mac": "00:1A:79:B1:57:88",
+    "runtime_days": 7,
+    "working": false,
+    "reason": "Server nicht erreichbar"
   }
 ]
