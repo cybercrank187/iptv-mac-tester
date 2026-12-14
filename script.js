@@ -118,6 +118,50 @@ async function pollUploadResult(uploadId) {
             }
 
             runStatus.innerHTML = `✅ Test abgeschlossen: <strong>${status.working.length} von ${status.tested} Eintraegen funktionieren</strong>.`;
+            const uploadResultList = document.createElement('div');
+            uploadResultList.className = 'upload-result-list';
+            status.working.forEach(result => {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+
+                if (typeof result.thumbnail === 'string' && /^thumbnails\/[a-f0-9]{16}\.jpg$/i.test(result.thumbnail)) {
+                    const image = document.createElement('img');
+                    image.src = `results/${result.thumbnail}`;
+                    image.alt = `Sichttest ${result.mac}`;
+                    image.className = 'result-thumb';
+                    image.loading = 'lazy';
+                    image.addEventListener('error', () => {
+                        const fallback = document.createElement('span');
+                        fallback.className = 'result-thumb result-thumb-empty';
+                        fallback.textContent = 'Sichttest-Bild noch nicht verfügbar';
+                        image.replaceWith(fallback);
+                    }, { once: true });
+                    item.appendChild(image);
+                } else {
+                    const placeholder = document.createElement('span');
+                    placeholder.className = 'result-thumb result-thumb-empty';
+                    placeholder.textContent = 'kein Sichttest';
+                    item.appendChild(placeholder);
+                }
+
+                const mac = document.createElement('span');
+                mac.className = 'result-mac';
+                mac.textContent = result.mac || '';
+                item.appendChild(mac);
+
+                const meta = document.createElement('span');
+                meta.className = 'result-meta';
+                meta.textContent = `${result.portal || ''} · ${result.runtime_days || 0} Tage · ${result.channel_count || 0} Kanäle`;
+                item.appendChild(meta);
+
+                const resultStatus = document.createElement('span');
+                resultStatus.className = 'result-status';
+                resultStatus.textContent = '✅ OK';
+                item.appendChild(resultStatus);
+                uploadResultList.appendChild(item);
+            });
+            runStatus.appendChild(uploadResultList);
+
             const workingText = status.working
                 .map(r => `${r.mac}|${r.portal}|${r.runtime_days || 0}`)
                 .join('\n');

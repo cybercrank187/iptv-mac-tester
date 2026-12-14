@@ -74,6 +74,7 @@ textarea { resize: vertical; min-height: 150px !important; }
 .results-section { background: var(--panel-bg); padding: 25px; border-radius: 12px; margin-bottom: 25px; }
 .results-section h2 { margin-bottom: 20px; color: var(--text-main); }
 .result-item { background: var(--card-bg); padding: 15px; border-left: 4px solid #27ae60; margin-bottom: 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.upload-result-list { margin-top: 12px; }
 .result-mac { font-family: 'Courier New', monospace; font-weight: 600; color: var(--text-main); }
 .result-thumb { width: 96px; height: 54px; object-fit: cover; border-radius: 4px; background: #000; flex-shrink: 0; }
 .result-thumb-empty { display: flex; align-items: center; justify-content: center; font-size: 0.7em; color: var(--text-muted); border: 1px dashed var(--border-color); text-align: center; }
