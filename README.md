@@ -16,9 +16,8 @@ aufgenommen.
 5. Nach Abschluss erscheinen die Treffer direkt unter dem Teststatus; der Bildtest startet erst beim Öffnen der Ergebnisseite. Die Bilder werden nur vorübergehend zur Übertragung gespeichert, beim Abruf gelöscht und im Browser bis zum Leeren der Ergebnisse angezeigt.
 6. Auf der Ergebnisseite enthalten die **TXT**- und **JSON**-Downloads nur Einträge mit erfolgreichem Bildtest und abrufbarer Vorschau, die den Filtern entsprechen. Der Download auf der ersten Seite enthält weiterhin die Stream-Link-Treffer.
 7. Erst nach erfolgreichem Bildtest werden Treffer im Admin-Pool gespeichert.
-   Die Veröffentlichung und Anzeige im Pool kann danach noch etwas dauern.
-   Zum Aktualisieren auf eine andere Registerkarte und zurück zum Pool wechseln;
-   beim Neuladen der Browser-Seite gehen die aktuellen Testergebnisse verloren.
+   Die Veröffentlichung im Pool kann danach noch etwas dauern. Die Poolanzeige
+   aktualisiert sich automatisch, solange der Admin-Pool geöffnet ist.
    Der Pool wird stündlich erneut mit einem Bildtest geprüft; nicht bestätigte
    Einträge werden entfernt. GitHub kann geplante Läufe verzögern oder auslassen.
    Vor der Umstellung vorhandene, nicht eindeutig bildbestätigte Einträge liegen

@@ -4,11 +4,13 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-function createApp(statuses, { failImage = false, invalidImage = false } = {}) {
+function createApp(statuses, { failImage = false, invalidImage = false, poolResponses = [], admin = false } = {}) {
     const elements = new Map();
     const events = {};
-    let tick;
     let cleared = false;
+    let nextTimerId = 0;
+    const timers = new Map();
+    const storage = new Map(admin ? [['admin_auth', 'true']] : []);
     const requests = [];
     const revoked = [];
     const downloads = [];
@@ -17,6 +19,7 @@ function createApp(statuses, { failImage = false, invalidImage = false } = {}) {
         const element = {
             tagName: tagName.toUpperCase(),
             children: [],
+            style: {},
             addEventListener(type, handler) {
                 if (id) events[`${id}:${type}`] = handler;
             },
@@ -66,7 +69,11 @@ function createApp(statuses, { failImage = false, invalidImage = false } = {}) {
     const context = {
         document, navigator: {},
         window: { addEventListener() {}, MAC_UPLOAD_ENDPOINT: 'https://example.test/api/upload' },
-        localStorage: { getItem() { return null; }, setItem() {} },
+        localStorage: {
+            getItem(key) { return storage.get(key) || null; },
+            setItem(key, value) { storage.set(key, value); },
+            removeItem(key) { storage.delete(key); },
+        },
         URL: {
             createObjectURL() { return 'blob:thumbnail-1'; },
             revokeObjectURL(url) { revoked.push(url); },
@@ -90,11 +97,20 @@ function createApp(statuses, { failImage = false, invalidImage = false } = {}) {
                 if (failImage) return { ok: false, status: 503 };
                 return { ok: true, blob: async () => ({}) };
             }
+            if (url.startsWith('results/pool.json')) {
+                const item = await poolResponses.shift();
+                if (item instanceof Error) throw item;
+                return { ok: true, json: async () => item };
+            }
             const item = statuses.shift();
             return { ok: true, status: item.http || 200, json: async () => item };
         },
-        setInterval(handler, delay) { assert.equal(delay, 5000); tick = handler; return 1; },
-        clearInterval() { cleared = true; },
+        setInterval(handler, delay) {
+            const id = ++nextTimerId;
+            timers.set(id, { handler, delay });
+            return id;
+        },
+        clearInterval(id) { timers.delete(id); cleared = true; },
     };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../script.js'), 'utf8'), context);
     context.downloadFile = (content, filename, type) => { downloads.push({ content, filename, type }); };
@@ -107,15 +123,110 @@ function createApp(statuses, { failImage = false, invalidImage = false } = {}) {
         async openResults() {
             await events['resultsTab:click']({ target: createElement('button', 'resultsTab') });
         },
-        async tick() { await tick(); },
+        async openPool() {
+            await events['poolTab:click']({ target: createElement('button', 'poolTab') });
+            await new Promise(resolve => setImmediate(resolve));
+        },
+        async openUpload() {
+            await events['uploadTab:click']({ target: createElement('button', 'uploadTab') });
+        },
+        async tick() {
+            const timer = [...timers.values()].find(item => item.delay === 5000);
+            assert.ok(timer);
+            await timer.handler();
+        },
+        async tickPool() {
+            const timer = [...timers.values()].find(item => item.delay === 15000);
+            assert.ok(timer);
+            await timer.handler();
+        },
+        hasPoolTimer() { return [...timers.values()].some(item => item.delay === 15000); },
+        logout() { events['logoutBtn:click'](); },
         clear() { events['refreshBtn:click'](); },
         filter() { events['filterRuntime:input'](); },
         downloadTxt() { events['downloadTxtBtn:click'](); },
         downloadJson() { events['downloadJsonBtn:click'](); },
-        state() { return vm.runInContext('({ currentUploadId, thumbnailTestState, currentResults })', context); },
+        state() {
+            return vm.runInContext('({ currentUploadId, thumbnailTestState, currentResults, adminPoolResults })', context);
+        },
         isCleared() { return cleared; },
     };
 }
+
+test('refreshes the open pool automatically and reports temporary refresh errors', async () => {
+    const entry = { mac: '00:1A:79:00:00:01', portal: 'https://example.test', runtime_days: 7 };
+    const app = createApp([], {
+        admin: true,
+        poolResponses: [[], [entry], new Error('offline'), [entry]],
+    });
+
+    await app.openPool();
+    assert.match(app.elements.get('poolStatus').textContent, /^0 gespeicherte/);
+    assert.equal(app.elements.get('downloadPoolBtn').disabled, true);
+    assert.equal(app.hasPoolTimer(), true);
+
+    await app.tickPool();
+    assert.match(app.elements.get('poolStatus').textContent, /^1 gespeicherte/);
+    assert.equal(app.elements.get('downloadPoolBtn').disabled, false);
+    assert.equal(app.state().adminPoolResults.length, 1);
+
+    await app.tickPool();
+    assert.match(app.elements.get('poolStatus').textContent, /Aktualisierung fehlgeschlagen.*letzten Stand/);
+    assert.equal(app.state().adminPoolResults.length, 1);
+
+    await app.tickPool();
+    assert.match(app.elements.get('poolStatus').textContent, /^1 gespeicherte/);
+    await app.openUpload();
+    assert.equal(app.hasPoolTimer(), false);
+    assert.equal(app.requests.filter(request => request.url.startsWith('results/pool.json')).length, 4);
+});
+
+test('ignores a pool response received after logout', async () => {
+    let resolvePool;
+    const pending = new Promise(resolve => { resolvePool = resolve; });
+    const app = createApp([], { admin: true, poolResponses: [pending] });
+
+    await app.openPool();
+    app.logout();
+    resolvePool([{ mac: '00:1A:79:00:00:01', portal: 'https://example.test', runtime_days: 7 }]);
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.equal(app.hasPoolTimer(), false);
+    assert.equal(app.state().adminPoolResults.length, 0);
+    assert.equal(app.elements.get('downloadPoolBtn').disabled, true);
+});
+
+test('refreshing the pool preserves current image results', async () => {
+    const entry = {
+        mac: '00:1A:79:00:00:01', portal: 'https://example.test', runtime_days: 7, channel_count: 5,
+    };
+    const app = createApp([
+        { status: 'complete', tested: 1, working: [entry] },
+        {
+            status: 'complete', thumbnailTestStatus: 'complete', thumbnailTested: 1, tested: 1,
+            working: [{ ...entry, thumbnailAvailable: true, thumbnail: 'thumbnails/0123456789abcdef.jpg' }],
+        },
+    ], { admin: true, poolResponses: [[], [entry]] });
+
+    await app.start();
+    await app.tick();
+    await app.openResults();
+    await app.openPool();
+    await app.tickPool();
+    await app.openResults();
+
+    assert.equal(app.state().currentResults.length, 1);
+    assert.match(app.elements.get('resultsList').children[0].innerHTML, /src="blob:thumbnail-1"/);
+    assert.deepEqual(app.revoked, []);
+    assert.equal(app.requests.filter(request => request.url.includes('/thumbnail-test')).length, 1);
+});
+
+test('keeps pool information out of the results page', () => {
+    const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+    const section = html.slice(html.indexOf('<div id="results"'), html.indexOf('<div id="pool"'));
+    const visibleText = section.replace(/<[^>]*>/g, '');
+    assert.doesNotMatch(visibleText, /pool/i);
+});
 
 test('shows progress and estimated time before final result', async () => {
     const app = createApp([

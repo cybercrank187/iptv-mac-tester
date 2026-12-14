@@ -3,6 +3,7 @@ const ADMIN_CODE = '00001212';
 const ADMIN_AUTH_KEY = 'admin_auth';
 const DARK_MODE_KEY = 'dark_mode';
 const RESULTS_URL = 'results/pool.json';
+const POOL_REFRESH_INTERVAL = 15000;
 
 // ===== DOM =====
 const tabBtns = document.querySelectorAll('.tab-btn');
@@ -49,6 +50,9 @@ let thumbnailTestState = 'idle';
 let thumbnailImages = new Map();
 let thumbnailFailures = new Set();
 let deferredInstallPrompt = null;
+let poolRefreshTimer = null;
+let poolRefreshGeneration = 0;
+let poolLoadingGeneration = null;
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -298,6 +302,7 @@ tabBtns.forEach(btn => {
         document.getElementById(tabName).classList.add('active');
 
         if (tabName === 'pool') updatePoolView();
+        else stopPoolRefresh();
         if (tabName === 'results') {
             renderResults();
             await requestThumbnailTest();
@@ -325,11 +330,31 @@ function updatePoolView() {
     if (isAdminAuth()) {
         poolLockedSection.style.display = 'none';
         poolAuthSection.style.display = 'block';
-        loadAdminPool();
+        startPoolRefresh();
     } else {
+        stopPoolRefresh();
+        adminPoolResults = [];
+        downloadPoolBtn.disabled = true;
+        downloadPoolJsonBtn.disabled = true;
         poolLockedSection.style.display = 'flex';
         poolAuthSection.style.display = 'none';
     }
+}
+
+function stopPoolRefresh() {
+    if (poolRefreshTimer !== null) clearInterval(poolRefreshTimer);
+    poolRefreshTimer = null;
+    poolRefreshGeneration++;
+}
+
+function startPoolRefresh() {
+    stopPoolRefresh();
+    const generation = poolRefreshGeneration;
+    poolStatus.textContent = '⏳ Lade gespeicherten Admin-Pool...';
+    downloadPoolBtn.disabled = adminPoolResults.length === 0;
+    downloadPoolJsonBtn.disabled = adminPoolResults.length === 0;
+    loadAdminPool(generation);
+    poolRefreshTimer = setInterval(() => loadAdminPool(generation), POOL_REFRESH_INTERVAL);
 }
 
 unlockPoolBtn.addEventListener('click', () => {
@@ -347,22 +372,26 @@ logoutBtn.addEventListener('click', () => {
     updatePoolView();
 });
 
-async function loadAdminPool() {
-    adminPoolResults = [];
-    downloadPoolBtn.disabled = true;
-    downloadPoolJsonBtn.disabled = true;
-    poolStatus.textContent = '⏳ Lade gespeicherten Admin-Pool...';
+async function loadAdminPool(generation) {
+    if (generation !== poolRefreshGeneration || poolLoadingGeneration === generation) return;
+    poolLoadingGeneration = generation;
     try {
         const response = await fetch(RESULTS_URL + '?t=' + Date.now(), { cache: 'no-store' });
         if (!response.ok) throw new Error(`Pool HTTP ${response.status}`);
         const pool = await response.json();
         if (!Array.isArray(pool)) throw new Error('Ungueltiges Pool-Format');
+        if (generation !== poolRefreshGeneration) return;
         adminPoolResults = pool;
-        poolStatus.textContent = `${pool.length} gespeicherte Eintraege im Admin-Pool`;
+        const status = `${pool.length} gespeicherte Eintraege im Admin-Pool`;
+        if (poolStatus.textContent !== status) poolStatus.textContent = status;
         downloadPoolBtn.disabled = pool.length === 0;
         downloadPoolJsonBtn.disabled = pool.length === 0;
     } catch (err) {
-        poolStatus.textContent = `❌ Admin-Pool konnte nicht geladen werden: ${err.message}`;
+        if (generation === poolRefreshGeneration) {
+            poolStatus.textContent = `⚠️ Pool-Aktualisierung fehlgeschlagen: ${err.message}. Anzeige zeigt den letzten Stand.`;
+        }
+    } finally {
+        if (poolLoadingGeneration === generation) poolLoadingGeneration = null;
     }
 }
 
