@@ -11,6 +11,7 @@ function createApp(statuses) {
     let cleared = false;
     const requests = [];
     const revoked = [];
+    const downloads = [];
     function createElement(tagName, id) {
         const classes = new Set();
         const element = {
@@ -89,10 +90,12 @@ function createApp(statuses) {
         clearInterval() { cleared = true; },
     };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../script.js'), 'utf8'), context);
+    context.downloadFile = (content, filename, type) => { downloads.push({ content, filename, type }); };
     return {
         elements,
         requests,
         revoked,
+        downloads,
         async start() { elements.get('macList').value = 'Test'; await events['submitMacListBtn:click'](); },
         async openResults() {
             await events['resultsTab:click']({ target: createElement('button', 'resultsTab') });
@@ -100,6 +103,8 @@ function createApp(statuses) {
         async tick() { await tick(); },
         clear() { events['refreshBtn:click'](); },
         filter() { events['filterRuntime:input'](); },
+        downloadTxt() { events['downloadTxtBtn:click'](); },
+        downloadJson() { events['downloadJsonBtn:click'](); },
         state() { return vm.runInContext('({ currentUploadId, thumbnailTestState, currentResults })', context); },
         isCleared() { return cleared; },
     };
@@ -123,6 +128,52 @@ test('shows progress and estimated time before final result', async () => {
     assert.match(app.elements.get('runStatus').innerHTML, /0 von 4/);
     assert.equal(app.isCleared(), true);
     assert.equal(app.elements.get('runStatus').classList.contains('is-loading'), false);
+});
+
+test('results downloads include only image-confirmed entries that match filters', async () => {
+    const entries = [
+        { mac: '00:1A:79:00:00:01', portal: 'https://example.test', runtime_days: 7, channel_count: 5 },
+        { mac: '00:1A:79:00:00:02', portal: 'https://example.test', runtime_days: 9, channel_count: 5 },
+        { mac: '00:1A:79:00:00:03', portal: 'https://example.test', runtime_days: 1, channel_count: 5 },
+    ];
+    const app = createApp([
+        { status: 'complete', tested: 3, working: entries },
+        {
+            status: 'complete', thumbnailTestStatus: 'complete', thumbnailTested: 3, tested: 3,
+            working: [
+                { ...entries[0], thumbnailAvailable: true, thumbnail: 'thumbnails/0123456789abcdef.jpg' },
+                { ...entries[1], thumbnailAvailable: false },
+                { ...entries[2], thumbnailAvailable: true, thumbnail: 'thumbnails/fedcba9876543210.jpg' },
+            ],
+        },
+    ]);
+
+    await app.start();
+    await app.tick();
+    assert.equal(app.elements.get('downloadTxtBtn').disabled, true);
+    app.downloadTxt();
+    assert.equal(app.downloads.length, 0);
+
+    await app.openResults();
+    assert.equal(app.elements.get('downloadTxtBtn').disabled, false);
+    assert.match(app.elements.get('filterInfo').textContent, /2 davon mit erfolgreichem Bildtest/);
+    app.elements.get('filterRuntime').value = '5';
+    app.filter();
+    assert.match(app.elements.get('filterInfo').textContent, /1 davon mit erfolgreichem Bildtest/);
+    app.downloadTxt();
+    app.downloadJson();
+    assert.equal(app.downloads[0].content, '00:1A:79:00:00:01|https://example.test|7');
+    const json = JSON.parse(app.downloads[1].content);
+    assert.equal(json.length, 1);
+    assert.equal(json[0].mac, entries[0].mac);
+    assert.equal(json[0].thumbnailAvailable, true);
+
+    app.elements.get('filterRuntime').value = '8';
+    app.filter();
+    assert.equal(app.elements.get('downloadTxtBtn').disabled, true);
+    assert.equal(app.elements.get('downloadJsonBtn').disabled, true);
+    app.downloadJson();
+    assert.equal(app.downloads.length, 2);
 });
 
 test('reports invalid progress rather than showing an incorrect estimate', async () => {

@@ -377,8 +377,11 @@ function getFiltered() {
 
 function renderResults() {
     const filtered = getFiltered();
+    const imageConfirmed = filtered.filter(r => r.thumbnailAvailable === true).length;
 
-    filterInfo.textContent = `🔽 ${filtered.length} von ${currentResults.length} MACs entsprechen den Filtern`;
+    filterInfo.textContent = `🔽 ${filtered.length} von ${currentResults.length} MACs entsprechen den Filtern · ${imageConfirmed} davon mit erfolgreichem Bildtest`;
+    downloadTxtBtn.disabled = imageConfirmed === 0;
+    downloadJsonBtn.disabled = imageConfirmed === 0;
 
     resultsList.innerHTML = '';
     if (filtered.length === 0) {
@@ -401,11 +404,15 @@ function renderResults() {
         } else if (r.thumbnailAvailable === false && thumbnailTestState === 'complete') {
             thumb = '<span class="result-thumb result-thumb-empty">Kein Bild gefunden</span>';
         }
+        const status = r.thumbnailAvailable === true
+            ? '✅ Bildtest OK'
+            : thumbnailTestState === 'complete' ? '⚠️ Kein Bildtest-Erfolg'
+                : thumbnailTestState === 'error' ? '⚠️ Bildtest fehlgeschlagen' : '⏳ Bildtest offen';
         item.innerHTML = `
             ${thumb}
             <span class="result-mac">${r.mac}</span>
             <span class="result-meta">${r.portal || ''} · ${r.runtime_days || 0} Tage · ${r.channel_count || 0} Kanäle</span>
-            <span class="result-status">✅ OK</span>
+            <span class="result-status">${status}</span>
         `;
         resultsList.appendChild(item);
     });
@@ -554,13 +561,15 @@ filterChannels.addEventListener('input', () => {
 });
 
 downloadTxtBtn.addEventListener('click', () => {
-    const filtered = getFiltered();
+    const filtered = getFiltered().filter(r => r.thumbnailAvailable === true);
+    if (!filtered.length) return;
     const text = filtered.map(r => `${r.mac}|${r.portal}|${r.runtime_days || 0}`).join('\n');
     downloadFile(text, `mac_results_${new Date().toISOString().split('T')[0]}.txt`, 'text/plain');
 });
 
 downloadJsonBtn.addEventListener('click', () => {
-    const filtered = getFiltered();
+    const filtered = getFiltered().filter(r => r.thumbnailAvailable === true);
+    if (!filtered.length) return;
     downloadFile(
         JSON.stringify(filtered, null, 2),
         `mac_results_${new Date().toISOString().split('T')[0]}.json`,
