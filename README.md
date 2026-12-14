@@ -29,6 +29,29 @@ Unterstuetzte Formate:
 - Block-Format aus IPTV-Scanner-Hits-Dateien
 - Pipe-Format: `MAC|Portal|Laufzeit`
 
+## Desktop-Versionen
+
+Die Windows- und macOS-Desktop-Apps oeffnen die veroeffentlichte PWA in einem
+sicheren Desktop-Fenster. Fuer Uploads und Live-Tests ist weiterhin eine
+Internetverbindung erforderlich.
+
+Mit Node.js lassen sich die Pakete lokal bauen:
+
+```text
+npm install
+npm start
+npm run dist:win
+```
+
+`dist:win` erzeugt einen Windows-Installer und eine portable `.exe` in
+`desktop-dist/`. Das macOS-`.dmg` und die `.zip` werden ueber den GitHub-Workflow
+**Build desktop packages** auf einem macOS-Runner erstellt.
+
+Die macOS-Pakete sind ohne Apple-Developer-ID nicht signiert oder notarisiert.
+macOS kann deshalb beim ersten Oeffnen eine Sicherheitswarnung anzeigen. Eine
+Apple-Developer-ID ist erforderlich, um diese Warnung fuer eine Verteilung zu
+vermeiden.
+
 ## Testmodus
 
 | Modus | Max. Sender pro MAC | Start |
@@ -59,5 +82,6 @@ Repository-Wurzel    Webseite (index.html, script.js, style.css)
 manifest.webmanifest Installationsname, Startpfad und Android-Icons
 service-worker.js    Offline-App-Shell, ohne Ergebnis- oder API-Cache
 icons/               App-Icons fuer Android
+desktop/             Electron-Wrapper fuer Windows und macOS
 results/             Oeffentlich sichtbare Testergebnisse
 ```

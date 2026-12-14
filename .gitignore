@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .DS_Store
 function-app/local.settings.json
+node_modules/
+desktop-dist/
+build/*.ico
+build/*.icns
+build/*.iconset/
