@@ -1,5 +1,4 @@
 const { app, BrowserWindow, dialog, shell } = require('electron');
-const path = require('node:path');
 
 const appUrl = 'https://cybercrank187.github.io/iptv-mac-tester/';
 const appUrlObject = new URL(appUrl);
@@ -30,7 +29,6 @@ function createWindow() {
     minHeight: 650,
     show: false,
     autoHideMenuBar: true,
-    icon: path.join(__dirname, '..', 'icons', 'icon-512.png'),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
