@@ -35,6 +35,7 @@ const macList = document.getElementById('macList');
 const submitMacListBtn = document.getElementById('submitMacListBtn');
 
 let allResults = [];
+let uploadStatusTimer = null;
 
 // ===== MAC-LISTEN OHNE REPOSITORY-SCHREIBRECHT EINREICHEN =====
 macFile.addEventListener('change', async () => {
@@ -76,10 +77,9 @@ submitMacListBtn.addEventListener('click', async () => {
             throw new Error(text || `Upload fehlgeschlagen (${response.status})`);
         }
         const result = JSON.parse(text);
-        alert(`Liste wurde sicher uebermittelt. Upload-ID: ${result.uploadId}\nDie Liste wird maximal 24 Stunden gespeichert.`);
         macList.value = '';
         macFile.value = '';
-        runStatus.textContent = '✅ Liste uebermittelt';
+        pollUploadResult(result.uploadId);
     } catch (err) {
         alert(`Upload fehlgeschlagen: ${err.message}`);
         runStatus.textContent = '❌ Upload fehlgeschlagen';
@@ -88,6 +88,68 @@ submitMacListBtn.addEventListener('click', async () => {
         submitMacListBtn.textContent = '📤 Liste als Testauftrag einreichen';
     }
 });
+
+async function pollUploadResult(uploadId) {
+    if (uploadStatusTimer) clearInterval(uploadStatusTimer);
+    const baseEndpoint = window.MAC_UPLOAD_ENDPOINT.replace(/\/upload$/, '');
+    let attempts = 0;
+
+    runStatus.textContent = '⏳ Liste wird serverseitig getestet...';
+    uploadStatusTimer = setInterval(async () => {
+        attempts += 1;
+        try {
+            const response = await fetch(`${baseEndpoint}/status?id=${uploadId}`, {
+                cache: 'no-store',
+            });
+            if (response.status === 202) return;
+            if (!response.ok) throw new Error(`Status HTTP ${response.status}`);
+
+            const status = await response.json();
+            clearInterval(uploadStatusTimer);
+            uploadStatusTimer = null;
+
+            if (!status.working || status.working.length === 0) {
+                runStatus.innerHTML = `❌ Test abgeschlossen: <strong>0 von ${status.tested} Eintraegen funktionieren</strong>.`;
+                return;
+            }
+
+            runStatus.innerHTML = `✅ Test abgeschlossen: <strong>${status.working.length} von ${status.tested} Eintraegen funktionieren</strong>.`;
+            const workingText = status.working
+                .map(r => `${r.mac}|${r.portal}|${r.runtime_days || 0}`)
+                .join('\n');
+            const txtDownload = document.createElement('button');
+            txtDownload.className = 'btn-secondary';
+            txtDownload.style.marginTop = '12px';
+            txtDownload.textContent = '📥 Als TXT herunterladen';
+            txtDownload.addEventListener('click', () =>
+                downloadFile(workingText, `tested_mac_results_${uploadId}.txt`, 'text/plain')
+            );
+            const pdfDownload = document.createElement('button');
+            pdfDownload.className = 'btn-secondary';
+            pdfDownload.style.marginTop = '12px';
+            pdfDownload.textContent = '📥 Als PDF herunterladen';
+            pdfDownload.addEventListener('click', () => {
+                const pdf = createSimplePdf(
+                    status.working.map(r => `${r.mac}|${r.portal}|${r.runtime_days || 0}`)
+                );
+                downloadFile(pdf, `tested_mac_results_${uploadId}.pdf`, 'application/pdf');
+            });
+            runStatus.appendChild(document.createElement('br'));
+            runStatus.appendChild(txtDownload);
+            runStatus.appendChild(pdfDownload);
+        } catch (err) {
+            runStatus.textContent = `❌ Status konnte nicht geladen werden: ${err.message}`;
+            clearInterval(uploadStatusTimer);
+            uploadStatusTimer = null;
+        }
+
+        if (attempts >= 120) {
+            clearInterval(uploadStatusTimer);
+            uploadStatusTimer = null;
+            runStatus.textContent = '⏳ Test läuft. Upload-ID: ' + uploadId;
+        }
+    }, 15000);
+}
 
 // ===== TABS =====
 tabBtns.forEach(btn => {
@@ -222,6 +284,46 @@ downloadPoolBtn.addEventListener('click', () => {
     const text = shuffled.map(r => `${r.mac}|${r.portal}|${r.runtime_days || 0}`).join('\n');
     downloadFile(text, `mac_pool_${count}_${new Date().toISOString().split('T')[0]}.txt`, 'text/plain');
 });
+
+function createSimplePdf(lines) {
+    const ascii = value => value
+        .replace(/[^\x20-\x7E]/g, '?')
+        .replace(/([\\()])/g, '\\$1');
+    const pageLines = [
+        'BT',
+        '/F1 12 Tf',
+        '50 790 Td',
+        '16 TL',
+        '(Test result) Tj',
+        'T*',
+    ];
+    lines.forEach(line => pageLines.push(`(${ascii(line)}) Tj`, 'T*'));
+    pageLines.push('ET');
+
+    const objects = [
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+        `<< /Length ${pageLines.join('\n').length + 1} >>\nstream\n${pageLines.join('\n')}\nendstream`,
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ];
+
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objects.forEach((object, index) => {
+        offsets.push(pdf.length);
+        pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    });
+    const xrefOffset = pdf.length;
+    pdf += `xref\n0 ${objects.length + 1}\n`;
+    pdf += '0000000000 65535 f \n';
+    offsets.slice(1).forEach(offset => {
+        pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+    });
+    pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n`;
+    pdf += `startxref\n${xrefOffset}\n%%EOF`;
+    return pdf;
+}
 
 function downloadFile(content, filename, type) {
     const blob = new Blob([content], { type });

@@ -85,6 +85,57 @@ def health(req: func.HttpRequest) -> func.HttpResponse:
     )
 
 
+@app.route(route="status", methods=["GET", "OPTIONS"])
+def status(req: func.HttpRequest) -> func.HttpResponse:
+    headers = cors_headers(req)
+    if req.method == "OPTIONS":
+        return func.HttpResponse(status_code=204, headers=headers)
+
+    upload_id = req.params.get("id", "")
+    if not re.fullmatch(r"[0-9a-f]{32}", upload_id):
+        return func.HttpResponse(
+            '{"status":"invalid"}',
+            status_code=400,
+            headers={**headers, "Content-Type": "application/json"},
+        )
+
+    account_name = os.getenv("STORAGE_ACCOUNT_NAME", "")
+    connection_string = os.getenv("AZURE_STORAGE_CONNECTION_STRING", "")
+    try:
+        if connection_string:
+            blob_service = BlobServiceClient.from_connection_string(connection_string)
+        elif account_name:
+            credential = DefaultAzureCredential()
+            blob_service = BlobServiceClient(
+                account_url=f"https://{account_name}.blob.core.windows.net",
+                credential=credential,
+            )
+        else:
+            raise RuntimeError("storage_not_configured")
+
+        submissions = blob_service.get_container_client("submissions")
+        blob_name = f"{upload_id}.json"
+        try:
+            payload = submissions.download_blob(blob_name).readall()
+        except Exception:
+            return func.HttpResponse(
+                '{"status":"processing"}',
+                status_code=202,
+                headers={**headers, "Content-Type": "application/json"},
+            )
+        return func.HttpResponse(
+            payload,
+            status_code=200,
+            headers={**headers, "Content-Type": "application/json"},
+        )
+    except Exception as exc:
+        return func.HttpResponse(
+            '{"status":"error","reason":"status_unavailable"}',
+            status_code=503,
+            headers={**headers, "Content-Type": "application/json"},
+        )
+
+
 @app.route(route="upload", methods=["POST", "OPTIONS"])
 def upload(req: func.HttpRequest) -> func.HttpResponse:
     headers = cors_headers(req)

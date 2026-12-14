@@ -1,0 +1,98 @@
+name: Process Azure MAC Uploads
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: process-mac-uploads
+  cancel-in-progress: false
+
+jobs:
+  process-uploads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install requests
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
+          pip install azure-storage-blob
+
+      - name: Download and process uploaded lists
+        env:
+          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+        run: |
+          python - <<'PY'
+          import os
+          import json
+          import shutil
+          import subprocess
+          from pathlib import Path
+          from azure.storage.blob import BlobServiceClient
+
+          service = BlobServiceClient.from_connection_string(
+              os.environ["AZURE_STORAGE_CONNECTION_STRING"]
+          )
+          container = service.get_container_client("incoming")
+          submissions = service.get_container_client("submissions")
+          upload_dir = Path("/tmp/iptv-mac-uploads")
+          if upload_dir.exists():
+              shutil.rmtree(upload_dir)
+          upload_dir.mkdir(parents=True)
+
+          blobs = list(container.list_blobs(name_starts_with="incoming/"))
+          for blob in blobs:
+              upload_id = Path(blob.name).stem
+              local = upload_dir / f"{upload_id}.txt"
+              with open(local, "wb") as target:
+                  container.download_blob(blob.name).readinto(target)
+
+              result_dir = Path("/tmp") / f"iptv-result-{upload_id}"
+              if result_dir.exists():
+                  shutil.rmtree(result_dir)
+              subprocess.run(
+                  ["python", "scripts/test_macs.py", str(local), "-o", str(result_dir), "-w", "5"],
+                  check=True,
+              )
+              working = json.loads((result_dir / "working.json").read_text(encoding="utf-8"))
+              all_results = json.loads((result_dir / "all_results.json").read_text(encoding="utf-8"))
+              payload = json.dumps({
+                  "status": "complete",
+                  "uploadId": upload_id,
+                  "tested": len(all_results),
+                  "working": working,
+              }, ensure_ascii=False).encode("utf-8")
+              submissions.upload_blob(name=f"{upload_id}.json", data=payload, overwrite=True)
+              print(f"Completed upload {upload_id}: {len(working)} working")
+
+          if blobs:
+              subprocess.run(
+                  ["python", "scripts/test_macs.py", str(upload_dir), "-o", "results", "-w", "5"],
+                  check=True,
+              )
+              for blob in blobs:
+                  container.delete_blob(blob.name)
+          print(f"Downloaded {len(blobs)} uploaded list(s)")
+          PY
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add results/
+          git diff --staged --quiet || git commit -m "Update test results from Azure uploads"
+          git push
