@@ -43,9 +43,15 @@ npm start
 npm run dist:win
 ```
 
-`dist:win` erzeugt den Windows-Installer als `.exe` in `desktop-dist/`. Das
-macOS-`.dmg` und die `.zip` werden ueber den GitHub-Workflow **Build desktop
-packages** auf einem macOS-Runner erstellt.
+Fuer den Windows-Installer muss Inno Setup 6 unter dem Standardpfad installiert
+sein. `dist:win` erstellt zuerst die Electron-App und baut daraus mit Inno Setup
+eine deutschsprachige Setup-`.exe` in `desktop-dist/`. Der Installer legt eine
+Startmenue-Verknuepfung an, bietet optional eine Desktop-Verknuepfung, erstellt
+einen Deinstallations-Eintrag im Startmenue und registriert die Deinstallation
+in Windows.
+
+Das macOS-`.dmg` und die `.zip` werden ueber den GitHub-Workflow
+**Build desktop packages** auf einem macOS-Runner erstellt.
 
 Die macOS-Pakete sind ohne Apple-Developer-ID nicht signiert oder notarisiert.
 macOS kann deshalb beim ersten Oeffnen eine Sicherheitswarnung anzeigen. Eine

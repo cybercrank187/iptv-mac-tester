@@ -6,7 +6,7 @@
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:win": "electron-builder --dir --win --x64 --publish never && \"C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe\" installer.iss",
     "dist:mac": "electron-builder --mac --x64 --arm64 --publish never"
   },
   "build": {
@@ -21,15 +21,7 @@
     ],
     "asar": true,
     "win": {
-      "icon": "icons/icon-512.png",
-      "target": [
-        "nsis"
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true
+      "icon": "icons/icon-512.png"
     },
     "mac": {
       "icon": "icons/icon-512.png",
