@@ -107,7 +107,7 @@ def start_upload_processing() -> bool:
     )
     try:
         with urlopen(request, timeout=10) as response:
-            if response.status == 204:
+            if response.status in (200, 204):
                 return True
             logging.error("GitHub hat den Sofortstart mit HTTP %s abgelehnt.", response.status)
     except HTTPError as exc:

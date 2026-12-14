@@ -41,8 +41,11 @@ jobs:
           import json
           import shutil
           import subprocess
+          import time
           from pathlib import Path
+          from azure.core.exceptions import AzureError
           from azure.storage.blob import BlobServiceClient
+          from scripts.upload_progress import wait_with_progress
 
           service = BlobServiceClient.from_connection_string(
               os.environ["AZURE_STORAGE_CONNECTION_STRING"]
@@ -65,10 +68,33 @@ jobs:
               result_dir = Path("/tmp") / f"iptv-result-{upload_id}"
               if result_dir.exists():
                   shutil.rmtree(result_dir)
-              subprocess.run(
-                  ["python", "scripts/test_macs.py", str(local), "-o", str(result_dir), "-w", "8"],
-                  check=True,
+              result_dir.mkdir(parents=True)
+              progress_file = result_dir / "progress.json"
+              process = subprocess.Popen(
+                  ["python", "scripts/test_macs.py", str(local), "-o", str(result_dir), "-w", "8",
+                   "--progress-file", str(progress_file)],
               )
+              def publish_progress(progress):
+                  started = progress.pop("startedMonotonic")
+                  progress["elapsedSeconds"] = max(0, time.monotonic() - started)
+                  payload = json.dumps({
+                      "status": "processing",
+                      "uploadId": upload_id,
+                      **progress,
+                  }, ensure_ascii=False).encode("utf-8")
+                  try:
+                      submissions.upload_blob(name=f"{upload_id}.json", data=payload, overwrite=True)
+                  except AzureError as exc:
+                      print(f"Fortschritt konnte nicht gespeichert werden: {type(exc).__name__}", flush=True)
+
+              exit_code = wait_with_progress(process, progress_file, publish_progress)
+              if exit_code:
+                  error = json.dumps({
+                      "status": "error", "reason": "test_failed", "uploadId": upload_id,
+                      "tested": 0, "working": [],
+                  }).encode("utf-8")
+                  submissions.upload_blob(name=f"{upload_id}.json", data=error, overwrite=True)
+                  raise subprocess.CalledProcessError(exit_code, process.args)
               working = json.loads((result_dir / "working.json").read_text(encoding="utf-8"))
               all_results = json.loads((result_dir / "all_results.json").read_text(encoding="utf-8"))
               result_files.append(result_dir / "all_results.json")

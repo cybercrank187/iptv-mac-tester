@@ -100,18 +100,20 @@ class UploadLimitTests(unittest.TestCase):
 
 class DispatchTests(unittest.TestCase):
     def test_dispatch_only_sends_branch_and_authentication(self):
-        with (
-            patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": "test-token"}),
-            patch.object(function_app, "urlopen") as urlopen,
-        ):
-            urlopen.return_value.__enter__.return_value.status = 204
-            self.assertTrue(function_app.start_upload_processing())
-            request = urlopen.call_args.args[0]
-            self.assertEqual(json.loads(request.data), {"ref": "main"})
-            self.assertEqual(request.method, "POST")
-            self.assertTrue(request.full_url.endswith("/process-azure-uploads.yml/dispatches"))
-            self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
-            self.assertEqual(urlopen.call_args.kwargs["timeout"], 10)
+        for status in (200, 204):
+            with (
+                self.subTest(status=status),
+                patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": "test-token"}),
+                patch.object(function_app, "urlopen") as urlopen,
+            ):
+                urlopen.return_value.__enter__.return_value.status = status
+                self.assertTrue(function_app.start_upload_processing())
+                request = urlopen.call_args.args[0]
+                self.assertEqual(json.loads(request.data), {"ref": "main"})
+                self.assertEqual(request.method, "POST")
+                self.assertTrue(request.full_url.endswith("/process-azure-uploads.yml/dispatches"))
+                self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
+                self.assertEqual(urlopen.call_args.kwargs["timeout"], 10)
 
     def test_missing_token_and_dispatch_errors_are_reported(self):
         with patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": ""}):

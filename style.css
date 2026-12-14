@@ -70,6 +70,9 @@ textarea { resize: vertical; min-height: 150px !important; }
 .slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); cursor: pointer; border: none; }
 .slider-labels { display: flex; justify-content: space-between; font-size: 0.9em; color: var(--text-muted); }
 .filter-info { background: var(--card-bg); padding: 15px; border-radius: 8px; border-left: 4px solid #667eea; color: var(--text-main); font-weight: 500; }
+#runStatus.is-loading::before { content: ''; display: inline-block; width: 1em; height: 1em; margin-right: 10px; border: 2px solid var(--border-color); border-top-color: #667eea; border-radius: 50%; vertical-align: -0.15em; animation: run-status-spin 0.8s linear infinite; }
+@keyframes run-status-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #runStatus.is-loading::before { animation: none; } }
 .status { padding: 20px; border-radius: 8px; margin-bottom: 20px; display: none; }
 .status.show { display: block; }
 .status.loading { color: #667eea; font-weight: 600; }

@@ -112,7 +112,8 @@ submitMacListBtn.addEventListener('click', async () => {
     submitMacListBtn.disabled = true;
     submitMacListBtn.textContent = '⏳ Liste wird sicher hochgeladen...';
     clearCurrentResults();
-    runStatus.textContent = '⏳ Liste wird sicher hochgeladen...';
+    runStatus.classList.add('is-loading');
+    runStatus.textContent = 'Liste wird sicher hochgeladen...';
     try {
         const response = await fetch(endpoint, {
             method: 'POST',
@@ -132,6 +133,7 @@ submitMacListBtn.addEventListener('click', async () => {
         pollUploadResult(result.uploadId, result.dispatchAccepted);
     } catch (err) {
         alert(`Upload fehlgeschlagen: ${err.message}`);
+        runStatus.classList.remove('is-loading');
         runStatus.textContent = '❌ Upload fehlgeschlagen';
     } finally {
         submitMacListBtn.disabled = false;
@@ -143,11 +145,15 @@ async function pollUploadResult(uploadId, dispatchAccepted) {
     if (uploadStatusTimer) clearInterval(uploadStatusTimer);
     const baseEndpoint = window.MAC_UPLOAD_ENDPOINT.replace(/\/upload$/, '');
     let attempts = 0;
+    let polling = false;
 
+    runStatus.classList.toggle('is-loading', dispatchAccepted !== false);
     runStatus.textContent = dispatchAccepted === false
         ? '⚠️ Upload gespeichert; Sofortstart nicht bestaetigt. Ein manueller Start kann notwendig sein.'
-        : '⏳ Test angefordert; GitHub startet die Verarbeitung...';
+        : 'Test angefordert; GitHub startet die Verarbeitung...';
     uploadStatusTimer = setInterval(async () => {
+        if (polling) return;
+        polling = true;
         attempts += 1;
         try {
             const response = await fetch(`${baseEndpoint}/status?id=${uploadId}`, {
@@ -157,11 +163,37 @@ async function pollUploadResult(uploadId, dispatchAccepted) {
             if (!response.ok) throw new Error(`Status HTTP ${response.status}`);
 
             const status = await response.json();
+            if (status.status === 'processing') {
+                if (!Number.isInteger(status.tested) || !Number.isInteger(status.total) ||
+                    status.tested < 0 || status.total < 1 || status.tested > status.total ||
+                    !Number.isFinite(status.elapsedSeconds) || status.elapsedSeconds < 0) {
+                    throw new Error('Ungueltiger Testfortschritt');
+                }
+                const elapsedSeconds = Math.floor(status.elapsedSeconds);
+                const elapsed = elapsedSeconds < 60 ? `${elapsedSeconds} Sek.`
+                    : `${Math.floor(elapsedSeconds / 60)} Min. ${elapsedSeconds % 60} Sek.`;
+                let estimate = 'Restzeit noch nicht schätzbar';
+                if (status.tested > 0) {
+                    const seconds = Math.ceil(status.elapsedSeconds * (status.total - status.tested) / status.tested);
+                    if (seconds === 0) {
+                        estimate = 'Test wird abgeschlossen';
+                    } else if (seconds < 60) {
+                        estimate = `Dauert voraussichtlich noch ca. ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}`;
+                    } else {
+                        const minutes = Math.ceil(seconds / 60);
+                        estimate = `Dauert voraussichtlich noch ca. ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'}`;
+                    }
+                }
+                runStatus.classList.add('is-loading');
+                runStatus.textContent = `${status.tested} von ${status.total} geprüft · Laufzeit: ${elapsed} · ${estimate}`;
+                return;
+            }
             if (!Array.isArray(status.working) || !Number.isFinite(status.tested)) {
                 throw new Error('Ungueltige Antwort vom Testdienst');
             }
             clearInterval(uploadStatusTimer);
             uploadStatusTimer = null;
+            runStatus.classList.remove('is-loading');
 
             currentResults = status.working;
             statWorking.textContent = String(currentResults.length);
@@ -247,17 +279,21 @@ async function pollUploadResult(uploadId, dispatchAccepted) {
             runStatus.appendChild(txtDownload);
             runStatus.appendChild(jsonDownload);
         } catch (err) {
+            runStatus.classList.remove('is-loading');
             runStatus.textContent = `❌ Status konnte nicht geladen werden: ${err.message}`;
             clearInterval(uploadStatusTimer);
             uploadStatusTimer = null;
+        } finally {
+            polling = false;
         }
 
         if (attempts >= 120) {
             clearInterval(uploadStatusTimer);
             uploadStatusTimer = null;
+            runStatus.classList.remove('is-loading');
             runStatus.textContent = '⏳ Test läuft. Upload-ID: ' + uploadId;
         }
-    }, 15000);
+    }, 5000);
 }
 
 // ===== TABS =====

@@ -413,6 +413,18 @@ def reuse_results(entries: list[MacEntry], result_files: list[str], thumb_dir: s
     return results
 
 
+def write_progress(path: str, tested: int, total: int, started: float) -> None:
+    temporary_path = f"{path}.tmp"
+    with open(temporary_path, "w", encoding="utf-8") as f:
+        json.dump({
+            "tested": tested,
+            "total": total,
+            "elapsedSeconds": max(0, time.monotonic() - started),
+            "startedMonotonic": started,
+        }, f)
+    os.replace(temporary_path, path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("input_path", nargs="?", default=None,
@@ -422,6 +434,7 @@ def main():
     ap.add_argument("-w", "--workers", type=int, default=5, help="Parallele Tests (niedrig halten wg. Rate-Limits)")
     ap.add_argument("--reuse-results-file", action="append", default=[],
                     help="Vorhandene all_results.json-Datei fuer diesen Lauf wiederverwenden (mehrfach moeglich).")
+    ap.add_argument("--progress-file", help="Fortschritt atomar als JSON in diese Datei schreiben.")
     ap.add_argument("--limit", type=int, default=0, help="Nur erste N Eintraege testen (0 = alle)")
     ap.add_argument("--recheck-pool", action="store_true",
                      help="Statt neuer Liste: alle vorhandenen Pool-Eintraege erneut testen "
@@ -501,6 +514,9 @@ def main():
         print(f"Vorhandene Testergebnisse wiederverwendet: {len(results)}")
     else:
         results = []
+        started = time.monotonic()
+        if args.progress_file:
+            write_progress(args.progress_file, 0, len(entries), started)
         with ThreadPoolExecutor(max_workers=args.workers) as ex:
             futures = {ex.submit(test_mac, e, thumb_dir, args.intensive): e for e in entries}
             done = 0
@@ -508,6 +524,8 @@ def main():
                 r = fut.result()
                 results.append(r)
                 done += 1
+                if args.progress_file:
+                    write_progress(args.progress_file, done, len(entries), started)
                 status = "OK" if r["working"] else "---"
                 print(f"[{done}/{len(entries)}] {status:3} {r['mac']} ({r['portal']}) - {r['reason']}")
 

@@ -22,7 +22,10 @@ und kann den Start verzoegern. Der Zeitplan alle 5 Minuten dient als
 Absicherung; wenn der Sofortstart nicht bestaetigt werden kann, zeigt die App
 eine Warnung. In diesem Fall kann ein manueller Start noetig sein.
 Pro Upload werden bis zu acht Eintraege gleichzeitig geprueft. Bei Portalen mit
-Rate-Limits koennen Wiederholungsversuche die Verarbeitung verlaengern.
+Rate-Limits koennen Wiederholungsversuche die Verarbeitung verlaengern. Sobald
+Ergebnisse vorliegen, zeigt die Webseite den Fortschritt, die bisherige
+Testlaufzeit und eine ungefaehre Restzeit. Die Restzeit ist keine exakte
+Messung; die Wartezeit auf einen freien GitHub-Runner ist nicht vorhersagbar.
 
 ## Als Android-App installieren
 
