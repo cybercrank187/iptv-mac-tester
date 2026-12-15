@@ -1,58 +1,88 @@
 [
   {
-    "portal": "http://atlantistv.pro:8080",
-    "mac": "00:1A:79:22:AD:E3",
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:04:2F:8F",
     "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
   },
   {
-    "portal": "http://atlantistv.pro:8080",
-    "mac": "00:1A:79:6E:28:DC",
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:32:9E:BB",
     "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
   },
   {
-    "portal": "http://atlantistv.pro:8080",
-    "mac": "00:1A:79:13:59:21",
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:3A:4A:6A",
     "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
   },
   {
-    "portal": "http://atlantistv.pro:8080",
-    "mac": "00:1A:79:6E:2A:38",
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:B4:0E:EE",
     "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "working": true,
+    "reason": "OK - 5218 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 5218
   },
   {
-    "portal": "http://atlantistv.pro:8080",
-    "mac": "00:1A:79:23:01:66",
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:1D:12:72",
     "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
   },
   {
-    "portal": "http://atlantistv.pro:8080",
-    "mac": "00:1A:79:07:C4:3F",
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:59:00:C2",
     "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
   },
   {
-    "portal": "http://atlantistv.pro:8080",
-    "mac": "00:1A:79:19:22:E4",
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:AF:5C:8B",
     "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
   },
   {
-    "portal": "http://atlantistv.pro:8080",
-    "mac": "00:1A:79:7C:69:9B",
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:14:8F:11",
     "runtime_days": 0,
     "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "reason": "Profil blockiert: STB is blocked.<br>Please call your provider.<br>MAC: 00:1A:79:14:8F:11"
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:C7:0F:4F",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 1221 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 1221
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:47:5C:8D",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Profil blockiert: STB is blocked.<br>Please call your provider.<br>MAC: 00:1A:79:47:5C:8D"
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:62:B5:1E",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
   }
 ]

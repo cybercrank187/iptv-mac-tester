@@ -1,1 +1,74 @@
-[]
+[
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:04:2F:8F",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:32:9E:BB",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:3A:4A:6A",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:B4:0E:EE",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 5218 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 5218
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:1D:12:72",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:59:00:C2",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:AF:5C:8B",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:C7:0F:4F",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 1221 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 1221
+  },
+  {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:62:B5:1E",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
+  }
+]
