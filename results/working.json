@@ -1,1 +1,82 @@
-[]
+[
+  {
+    "portal": "http://dragoniptv.de:8080",
+    "mac": "00:1A:79:D6:D6:3F",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 3900 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 3900
+  },
+  {
+    "portal": "http://dragoniptv.de:8080",
+    "mac": "00:1A:79:C8:67:61",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4678
+  },
+  {
+    "portal": "http://dragoniptv.de:8080",
+    "mac": "00:1A:79:BA:C0:E3",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4678
+  },
+  {
+    "portal": "http://dragoniptv.de:8080",
+    "mac": "00:1A:79:B0:3F:19",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4678
+  },
+  {
+    "portal": "http://dragoniptv.de:8080",
+    "mac": "00:1A:79:C8:67:E7",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4678
+  },
+  {
+    "portal": "http://dragoniptv.de:8080",
+    "mac": "00:1A:79:D3:38:31",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 4599 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4599
+  },
+  {
+    "portal": "http://dragoniptv.de:8080",
+    "mac": "00:1A:79:BA:C0:A8",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 4598 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4598
+  },
+  {
+    "portal": "http://dragoniptv.de:8080",
+    "mac": "00:1A:79:D3:38:4B",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4678
+  },
+  {
+    "portal": "http://dragoniptv.de:8080",
+    "mac": "00:1A:79:D3:38:EA",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4678
+  },
+  {
+    "portal": "http://dragoniptv.de:8080",
+    "mac": "00:1A:79:D3:38:D3",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 4678
+  }
+]

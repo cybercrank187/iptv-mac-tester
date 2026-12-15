@@ -1,0 +1,10 @@
+00:1A:79:D6:D6:3F|http://dragoniptv.de:8080|0
+00:1A:79:C8:67:61|http://dragoniptv.de:8080|0
+00:1A:79:BA:C0:E3|http://dragoniptv.de:8080|0
+00:1A:79:B0:3F:19|http://dragoniptv.de:8080|0
+00:1A:79:C8:67:E7|http://dragoniptv.de:8080|0
+00:1A:79:D3:38:31|http://dragoniptv.de:8080|0
+00:1A:79:BA:C0:A8|http://dragoniptv.de:8080|0
+00:1A:79:D3:38:4B|http://dragoniptv.de:8080|0
+00:1A:79:D3:38:EA|http://dragoniptv.de:8080|0
+00:1A:79:D3:38:D3|http://dragoniptv.de:8080|0
