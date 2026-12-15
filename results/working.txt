@@ -1,9 +1,0 @@
-00:1A:79:04:2F:8F|http://ix.kingtv.pw:80|0
-00:1A:79:32:9E:BB|http://ix.kingtv.pw:80|0
-00:1A:79:3A:4A:6A|http://ix.kingtv.pw:80|0
-00:1A:79:B4:0E:EE|http://ix.kingtv.pw:80|0
-00:1A:79:1D:12:72|http://ix.kingtv.pw:80|0
-00:1A:79:59:00:C2|http://ix.kingtv.pw:80|0
-00:1A:79:AF:5C:8B|http://ix.kingtv.pw:80|0
-00:1A:79:C7:0F:4F|http://ix.kingtv.pw:80|0
-00:1A:79:62:B5:1E|http://ix.kingtv.pw:80|0
