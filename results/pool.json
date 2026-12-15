@@ -124,5 +124,14 @@
     "reason": "OK - 12973 Kanaele, Stream bestaetigt abspielbar",
     "channel_count": 12973,
     "image_confirmed": true
+  },
+  {
+    "portal": "http://tv.expressiptv.xyz/c",
+    "mac": "00:1A:79:97:1F:93",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 18473 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 18473,
+    "image_confirmed": true
   }
 ]
