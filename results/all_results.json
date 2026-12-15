@@ -1,9 +1,10 @@
 [
   {
     "portal": "http://tv.expressiptv.xyz/c",
-    "mac": "00:1A:79:C0:81:99",
+    "mac": "00:1A:79:17:06:FE",
     "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://tv.expressiptv.xyz/c/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "working": true,
+    "reason": "OK - 1327 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 1327
   }
 ]
