@@ -1,135 +1,58 @@
 [
   {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:97:DF:EE",
+    "portal": "http://atlantistv.pro:8080",
+    "mac": "00:1A:79:22:AD:E3",
     "runtime_days": 0,
     "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
   },
   {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:22:AF:92",
+    "portal": "http://atlantistv.pro:8080",
+    "mac": "00:1A:79:6E:28:DC",
     "runtime_days": 0,
     "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
   },
   {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:22:AF:41",
+    "portal": "http://atlantistv.pro:8080",
+    "mac": "00:1A:79:13:59:21",
     "runtime_days": 0,
     "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
   },
   {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:23:01:8F",
+    "portal": "http://atlantistv.pro:8080",
+    "mac": "00:1A:79:6E:2A:38",
     "runtime_days": 0,
     "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
   },
   {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:23:01:8B",
+    "portal": "http://atlantistv.pro:8080",
+    "mac": "00:1A:79:23:01:66",
     "runtime_days": 0,
     "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
   },
   {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:23:01:88",
+    "portal": "http://atlantistv.pro:8080",
+    "mac": "00:1A:79:07:C4:3F",
     "runtime_days": 0,
     "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
   },
   {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:23:01:8A",
+    "portal": "http://atlantistv.pro:8080",
+    "mac": "00:1A:79:19:22:E4",
     "runtime_days": 0,
     "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
   },
   {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:23:01:91",
+    "portal": "http://atlantistv.pro:8080",
+    "mac": "00:1A:79:7C:69:9B",
     "runtime_days": 0,
     "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:23:01:94",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:23:01:89",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:23:01:8D",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:0F:49:D7",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:22:AF:34",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:13:58:C6",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:22:AF:00",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:22:AF:01",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:13:58:D2",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:97:DF:5C",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
-  },
-  {
-    "portal": "http://zeroonex2.xyz:8080",
-    "mac": "00:1A:79:22:AF:3B",
-    "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://zeroonex2.xyz:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://atlantistv.pro:8080/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
   }
 ]
