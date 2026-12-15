@@ -1,82 +1,34 @@
 [
   {
-    "portal": "http://dragoniptv.de:8080",
-    "mac": "00:1A:79:D6:D6:3F",
+    "portal": "http://000.clubxxc.com:8080/c",
+    "mac": "00:2A:01:91:1A:6A",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 3900 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 3900
+    "reason": "OK - 12973 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12973
   },
   {
-    "portal": "http://dragoniptv.de:8080",
-    "mac": "00:1A:79:C8:67:61",
+    "portal": "http://000.clubxxc.com:8080/c",
+    "mac": "A0:BB:3E:00:27:E6",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 4678
+    "reason": "OK - 12973 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12973
   },
   {
-    "portal": "http://dragoniptv.de:8080",
-    "mac": "00:1A:79:BA:C0:E3",
+    "portal": "http://000.clubxxc.com:8080/c",
+    "mac": "00:1A:79:08:ED:42",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 4678
+    "reason": "OK - 2272 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 2272
   },
   {
-    "portal": "http://dragoniptv.de:8080",
-    "mac": "00:1A:79:B0:3F:19",
+    "portal": "http://000.clubxxc.com:8080/c",
+    "mac": "00:1A:79:08:ED:41",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 4678
-  },
-  {
-    "portal": "http://dragoniptv.de:8080",
-    "mac": "00:1A:79:C8:67:E7",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 4678
-  },
-  {
-    "portal": "http://dragoniptv.de:8080",
-    "mac": "00:1A:79:D3:38:31",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 4599 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 4599
-  },
-  {
-    "portal": "http://dragoniptv.de:8080",
-    "mac": "00:1A:79:BA:C0:A8",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 4598 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 4598
-  },
-  {
-    "portal": "http://dragoniptv.de:8080",
-    "mac": "00:1A:79:D3:38:4B",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 4678
-  },
-  {
-    "portal": "http://dragoniptv.de:8080",
-    "mac": "00:1A:79:D3:38:EA",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 4678
-  },
-  {
-    "portal": "http://dragoniptv.de:8080",
-    "mac": "00:1A:79:D3:38:D3",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 4678 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 4678
+    "reason": "OK - 2272 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 2272
   }
 ]
