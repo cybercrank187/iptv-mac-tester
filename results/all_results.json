@@ -1,10 +1,10 @@
 [
   {
     "portal": "http://tv.expressiptv.xyz/c",
-    "mac": "00:1A:79:7A:45:D5",
+    "mac": "00:1A:79:D4:32:66",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 17146 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 17146
+    "reason": "OK - 19093 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 19093
   }
 ]
