@@ -1,10 +1,23 @@
 [
   {
     "portal": "http://wowtv.cc/c",
-    "mac": "00:1B:79:34:96:29",
+    "mac": "00:1A:79:AC:B5:39",
     "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 10224 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 10224
+    "working": false,
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://wowtv.cc/c/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+  },
+  {
+    "portal": "http://wowtv.cc/c",
+    "mac": "00:1A:79:33:34:35",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://wowtv.cc/c/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+  },
+  {
+    "portal": "http://wowtv.cc/c",
+    "mac": "00:1B:79:F8:48:7F",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Fehler: 403 Client Error: Forbidden for url: http://wowtv.cc/c/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
   }
 ]
