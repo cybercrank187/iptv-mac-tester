@@ -1,1 +1,3 @@
-A0:BB:3E:72:92:40|http://d.tvdark.eu/c|0
+00:1A:79:52:AE:73|http://d.tvdark.eu/c|0
+00:1A:79:E0:1F:AF|http://d.tvdark.eu/c|0
+00:1A:79:73:1F:42|http://d.tvdark.eu/c|0

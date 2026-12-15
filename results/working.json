@@ -1,10 +1,26 @@
 [
   {
     "portal": "http://d.tvdark.eu/c",
-    "mac": "A0:BB:3E:72:92:40",
+    "mac": "00:1A:79:52:AE:73",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 5218 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 5218
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
+  },
+  {
+    "portal": "http://d.tvdark.eu/c",
+    "mac": "00:1A:79:E0:1F:AF",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
+  },
+  {
+    "portal": "http://d.tvdark.eu/c",
+    "mac": "00:1A:79:73:1F:42",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12019 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12019
   }
 ]
