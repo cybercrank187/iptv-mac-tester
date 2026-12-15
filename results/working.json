@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "portal": "http://wowtv.cc/c",
+    "mac": "00:1B:79:F8:48:7F",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 8647 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 8647
+  }
+]
