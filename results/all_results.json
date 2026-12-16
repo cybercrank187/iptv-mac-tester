@@ -1,10 +1,9 @@
 [
   {
-    "portal": "http://wowtv.cc/c",
-    "mac": "00:1A:79:BF:8E:54",
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:21:0E:A7",
     "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 6675 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 6675
+    "working": false,
+    "reason": "Server nicht erreichbar"
   }
 ]
