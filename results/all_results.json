@@ -1,10 +1,72 @@
 [
   {
-    "portal": "http://d.tvdark.eu/c",
-    "mac": "00:1B:79:48:13:56",
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:43:A8:C5",
     "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 12060 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 12060
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:AE:6E:06",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:AC:25:BB",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:00:A1:C1",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:88:F5:CF",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:72:FE:E6",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:6F:74:E2",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:C9:75:54",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:85:78:0F",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
+  },
+  {
+    "portal": "http://marvelhd.eu:8080/c",
+    "mac": "00:1A:79:21:0E:A7",
+    "runtime_days": 0,
+    "working": false,
+    "reason": "Server nicht erreichbar"
   }
 ]
