@@ -8,20 +8,12 @@
     "channel_count": 2272
   },
   {
-    "portal": "http://000.clubxxc.com:8080/c",
-    "mac": "00:2A:01:91:1A:6A",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 12973 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 12973
-  },
-  {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:49:7F",
-    "runtime_days": 17,
+    "mac": "00:1A:79:BD:4D:11",
+    "runtime_days": 6,
     "working": true,
-    "reason": "OK - 904 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 904
+    "reason": "OK - 13828 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 13828
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -30,6 +22,38 @@
     "working": true,
     "reason": "OK - 4460 Kanaele, Stream bestaetigt abspielbar",
     "channel_count": 4460
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BF:E0:05",
+    "runtime_days": 35,
+    "working": true,
+    "reason": "OK - 17208 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 17208
+  },
+  {
+    "portal": "http://000.clubxxc.com:8080/c",
+    "mac": "00:2A:01:91:1A:6A",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12973 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 12973
+  },
+  {
+    "portal": "http://000.clubxxc.com:8080/c",
+    "mac": "00:1A:79:08:ED:42",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 2272 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 2272
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:50:34",
+    "runtime_days": 25,
+    "working": true,
+    "reason": "OK - 904 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 904
   },
   {
     "portal": "http://000.clubxxc.com:8080/c",
@@ -41,43 +65,19 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:4D:11",
-    "runtime_days": 6,
+    "mac": "00:1A:79:BD:46:32",
+    "runtime_days": 27,
     "working": true,
-    "reason": "OK - 13828 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 13828
+    "reason": "OK - 5822 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 5822
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BB:4E:B0",
-    "runtime_days": 1,
+    "mac": "00:1A:79:BD:49:7F",
+    "runtime_days": 17,
     "working": true,
-    "reason": "OK - 16664 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 16664
-  },
-  {
-    "portal": "http://000.clubxxc.com:8080/c",
-    "mac": "00:1A:79:08:ED:42",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 2272 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 2272
-  },
-  {
-    "portal": "http://000.clubxxc.com:8080/c",
-    "mac": "00:1A:79:08:EB:83",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 2272 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 2272
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BF:E0:05",
-    "runtime_days": 35,
-    "working": true,
-    "reason": "OK - 17187 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 17187
+    "reason": "OK - 904 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 904
   },
   {
     "portal": "http://ix.kingtv.pw:80",
@@ -88,19 +88,11 @@
     "channel_count": 12060
   },
   {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:50:34",
-    "runtime_days": 25,
+    "portal": "http://000.clubxxc.com:8080/c",
+    "mac": "00:1A:79:08:EB:83",
+    "runtime_days": 0,
     "working": true,
-    "reason": "OK - 904 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 904
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:46:32",
-    "runtime_days": 27,
-    "working": true,
-    "reason": "OK - 5822 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 5822
+    "reason": "OK - 2272 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 2272
   }
 ]
