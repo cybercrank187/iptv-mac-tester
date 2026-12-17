@@ -9,19 +9,19 @@
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:4D:11",
-    "runtime_days": 6,
-    "working": true,
-    "reason": "OK - 13828 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 13828
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
     "mac": "00:1A:79:BD:50:34",
     "runtime_days": 25,
     "working": true,
     "reason": "OK - 904 Kanaele, Stream bestaetigt abspielbar",
     "channel_count": 904
+  },
+  {
+    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
+    "mac": "00:1A:79:BD:4D:11",
+    "runtime_days": 6,
+    "working": true,
+    "reason": "OK - 13828 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 13828
   },
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
@@ -76,8 +76,8 @@
     "mac": "00:1A:79:1D:12:72",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 12060 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 12060
+    "reason": "OK - 12059 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 12059
   },
   {
     "portal": "http://000.clubxxc.com:8080/c",
