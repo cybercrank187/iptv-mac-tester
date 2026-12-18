@@ -56,14 +56,6 @@
     "channel_count": 2272
   },
   {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BF:E0:05",
-    "runtime_days": 35,
-    "working": false,
-    "reason": "Kanalliste vorhanden (17247), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 17247
-  },
-  {
     "portal": "http://ix.kingtv.pw:80",
     "mac": "00:1A:79:1D:12:72",
     "runtime_days": 0,
