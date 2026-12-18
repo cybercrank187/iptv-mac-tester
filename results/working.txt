@@ -1,1 +1,1 @@
-00:1A:79:7B:DB:5C|http://iptv.darktv.eu:25461/c|0
+00:1A:79:73:BA:FF|http://iptv.darktv.eu:25461/c|0
