@@ -1,10 +1,10 @@
 [
   {
     "portal": "http://iptv.darktv.eu:25461/c",
-    "mac": "00:1B:79:4A:09:2B",
+    "mac": "00:1A:79:2B:F6:58",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 12059 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 12059
+    "reason": "OK - 11328 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 11328
   }
 ]
