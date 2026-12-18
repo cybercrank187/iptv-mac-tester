@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-18T10:44:25.249388+00:00",
-  "total_tested": 1,
-  "working": 1,
-  "pool_total": 11
+  "timestamp": "2026-12-18T11:03:36.581255+00:00",
+  "total_tested": 11,
+  "working": 10,
+  "pool_total": 10
 }
