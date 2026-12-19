@@ -1,14 +1,6 @@
 [
   {
     "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
-    "mac": "00:1A:79:BD:4D:11",
-    "runtime_days": 6,
-    "working": false,
-    "reason": "Kanalliste vorhanden (13828), aber kein Kanal tatsaechlich abspielbar",
-    "channel_count": 13828
-  },
-  {
-    "portal": "http://dsaiiiilllliillsad.cdnip.online:8080",
     "mac": "00:1A:79:BD:50:34",
     "runtime_days": 25,
     "working": true,
