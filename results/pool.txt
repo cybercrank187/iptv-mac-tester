@@ -10,3 +10,4 @@ A0:BB:3E:00:27:E6|http://000.clubxxc.com:8080/c|0
 00:1A:79:10:E2:22|http://app.clubviipxc.com:8080/c|0
 00:1A:79:10:DF:85|http://app.clubviipxc.com:8080/c|0
 00:1A:79:10:DF:7B|http://app.clubviipxc.com:8080/c|0
+00:1A:79:1A:68:78|http://app.clubviipxc.com:8080/c|0
