@@ -1,10 +1,10 @@
 [
   {
-    "portal": "http://ix.kingtv.pw/c",
-    "mac": "00:1A:79:5F:EB:F3",
+    "portal": "http://backup.xp1.tv/c",
+    "mac": "00:1A:79:05:E0:CF",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 12059 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 12059
+    "reason": "OK - 324 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 324
   }
 ]
