@@ -1,10 +1,10 @@
 [
   {
     "portal": "http://app.clubviipxc.com:8080/c",
-    "mac": "A0:BB:3E:03:A2:92",
+    "mac": "00:2A:01:91:1A:6A",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 2453 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 2453
+    "reason": "OK - 12975 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12975
   }
 ]
