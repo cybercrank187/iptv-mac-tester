@@ -1,10 +1,10 @@
 [
   {
-    "portal": "http://backup.xp1.tv/c",
-    "mac": "00:1A:79:05:E0:CF",
+    "portal": "http://app.clubviipxc.com:8080/c",
+    "mac": "00:2A:01:91:1A:6A",
     "runtime_days": 0,
     "working": true,
-    "reason": "OK - 324 Kanaele, Stream-Link bestaetigt",
-    "channel_count": 324
+    "reason": "OK - 12973 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12973
   }
 ]
