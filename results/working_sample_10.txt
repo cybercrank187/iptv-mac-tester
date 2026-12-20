@@ -1,10 +1,10 @@
-00:1A:79:10:DF:7B|http://app.clubviipxc.com:8080/c|0
-A0:BB:3E:00:27:E6|http://000.clubxxc.com:8080/c|0
-00:1A:79:08:ED:41|http://000.clubxxc.com:8080/c|0
-00:2A:01:91:1A:6A|http://app.clubviipxc.com:8080/c|0
 00:1A:79:1A:68:78|http://app.clubviipxc.com:8080/c|0
-00:1A:79:10:DF:85|http://app.clubviipxc.com:8080/c|0
 00:1A:79:1D:12:72|http://ix.kingtv.pw:80|0
-00:1A:79:A0:FF:4D|http://app.clubviipxc.com:8080/c|0
+00:1A:79:10:DF:85|http://app.clubviipxc.com:8080/c|0
+00:1A:79:10:DF:7B|http://app.clubviipxc.com:8080/c|0
+00:1A:79:08:ED:41|http://000.clubxxc.com:8080/c|0
 00:1A:79:10:E2:22|http://app.clubviipxc.com:8080/c|0
 00:1A:79:08:ED:42|http://000.clubxxc.com:8080/c|0
+00:1A:79:A0:FF:4D|http://app.clubviipxc.com:8080/c|0
+00:1A:79:BD:50:34|http://dsaiiiilllliillsad.cdnip.online:8080|25
+00:1A:79:08:EB:83|http://000.clubxxc.com:8080/c|0
