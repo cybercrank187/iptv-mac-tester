@@ -62,5 +62,14 @@
     "working": true,
     "reason": "OK - 12973 Kanaele, Stream bestaetigt abspielbar",
     "channel_count": 12973
+  },
+  {
+    "portal": "http://app.clubviipxc.com:8080/c",
+    "mac": "00:2A:01:91:1A:6A",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12973 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 12973,
+    "image_confirmed": true
   }
 ]
