@@ -25,7 +25,7 @@
   },
   {
     "portal": "http://000.clubxxc.com:8080/c",
-    "mac": "00:1A:79:08:ED:41",
+    "mac": "00:1A:79:08:EB:83",
     "runtime_days": 0,
     "working": true,
     "reason": "OK - 2272 Kanaele, Stream bestaetigt abspielbar",
@@ -33,7 +33,7 @@
   },
   {
     "portal": "http://000.clubxxc.com:8080/c",
-    "mac": "00:1A:79:08:EB:83",
+    "mac": "00:1A:79:08:ED:41",
     "runtime_days": 0,
     "working": true,
     "reason": "OK - 2272 Kanaele, Stream bestaetigt abspielbar",
