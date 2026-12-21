@@ -1,9 +1,9 @@
 [
   {
-    "portal": "http://rebornc.com:8080/c",
-    "mac": "00:1A:79:14:6B:69",
+    "portal": "https://kurzlinks.de/pxdq",
+    "mac": "00:1A:79:CA:20:54",
     "runtime_days": 0,
     "working": false,
-    "reason": "Fehler: 403 Client Error: Forbidden for url: http://rebornc.com:8080/c/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
+    "reason": "Fehler: 404 Client Error: Not Found for url: https://kurzlinks.de/pxdq/portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml"
   }
 ]
