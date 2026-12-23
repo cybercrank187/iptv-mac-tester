@@ -1,9 +1,10 @@
 [
   {
     "portal": "http://trabzonvip.xyz:8080/c",
-    "mac": "00:1A:79:23:00:86",
+    "mac": "00:1A:79:77:05:67",
     "runtime_days": 0,
-    "working": false,
-    "reason": "Fehler: 'list' object has no attribute 'get'"
+    "working": true,
+    "reason": "OK - 12171 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12171
   }
 ]

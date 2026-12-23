@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "portal": "http://trabzonvip.xyz:8080/c",
+    "mac": "00:1A:79:77:05:67",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12171 Kanaele, Stream-Link bestaetigt",
+    "channel_count": 12171
+  }
+]
