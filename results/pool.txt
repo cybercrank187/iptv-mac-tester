@@ -17,3 +17,4 @@ A0:BB:3E:03:A2:92|http://app.clubviipxc.com:8080/c|0
 00:1A:79:13:58:08|http://trabzonvip.xyz:8080/c|0
 00:1A:79:14:EC:05|http://trabzonvip.xyz:8080/c|0
 00:1A:79:22:AD:73|http://trabzonvip.xyz:8080/c|0
+00:1A:79:13:58:04|http://trabzonvip.xyz:8080/c|0
