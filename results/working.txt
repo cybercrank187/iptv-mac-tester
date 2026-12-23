@@ -1,1 +1,1 @@
-00:1A:79:01:22:3C|http://dinooo.online/c|0
+00:1A:79:01:22:3C|http://dinooo.online:80/c|0

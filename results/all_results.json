@@ -1,6 +1,6 @@
 [
   {
-    "portal": "http://dinooo.online/c",
+    "portal": "http://dinooo.online:80/c",
     "mac": "00:1A:79:01:22:3C",
     "runtime_days": 0,
     "working": true,
