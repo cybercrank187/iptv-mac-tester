@@ -146,5 +146,14 @@
     "reason": "OK - 2507 Kanaele, Stream bestaetigt abspielbar",
     "channel_count": 2507,
     "image_confirmed": true
+  },
+  {
+    "portal": "http://trabzonvip.xyz:8080/c",
+    "mac": "00:1A:79:22:AD:73",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 2464 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 2464,
+    "image_confirmed": true
   }
 ]
