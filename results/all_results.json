@@ -25,7 +25,7 @@
   },
   {
     "portal": "http://000.clubxxc.com:8080/c",
-    "mac": "00:1A:79:08:ED:41",
+    "mac": "00:1A:79:08:ED:42",
     "runtime_days": 0,
     "working": true,
     "reason": "OK - 2272 Kanaele, Stream bestaetigt abspielbar",
@@ -33,7 +33,7 @@
   },
   {
     "portal": "http://000.clubxxc.com:8080/c",
-    "mac": "00:1A:79:08:ED:42",
+    "mac": "00:1A:79:08:ED:41",
     "runtime_days": 0,
     "working": true,
     "reason": "OK - 2272 Kanaele, Stream bestaetigt abspielbar",
@@ -72,6 +72,14 @@
     "channel_count": 12972
   },
   {
+    "portal": "http://ix.kingtv.pw:80",
+    "mac": "00:1A:79:1D:12:72",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12081 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 12081
+  },
+  {
     "portal": "http://app.clubviipxc.com:8080/c",
     "mac": "00:1A:79:A0:FF:4D",
     "runtime_days": 0,
@@ -88,14 +96,6 @@
     "channel_count": 12972
   },
   {
-    "portal": "http://ix.kingtv.pw:80",
-    "mac": "00:1A:79:1D:12:72",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 12081 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 12081
-  },
-  {
     "portal": "http://000.clubxxc.com:8080/c",
     "mac": "00:2A:01:91:1A:6A",
     "runtime_days": 0,
@@ -105,7 +105,7 @@
   },
   {
     "portal": "http://trabzonvip.xyz:8080/c",
-    "mac": "00:1A:79:AA:5A:36",
+    "mac": "00:1A:79:1A:68:AB",
     "runtime_days": 0,
     "working": true,
     "reason": "OK - 12227 Kanaele, Stream bestaetigt abspielbar",
@@ -113,7 +113,7 @@
   },
   {
     "portal": "http://trabzonvip.xyz:8080/c",
-    "mac": "00:1A:79:1A:68:AB",
+    "mac": "00:1A:79:AA:5A:36",
     "runtime_days": 0,
     "working": true,
     "reason": "OK - 12227 Kanaele, Stream bestaetigt abspielbar",
