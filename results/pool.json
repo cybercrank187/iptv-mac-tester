@@ -48,20 +48,20 @@
     "channel_count": 12972
   },
   {
-    "portal": "http://app.clubviipxc.com:8080/c",
-    "mac": "00:2A:01:91:1A:6A",
-    "runtime_days": 0,
-    "working": true,
-    "reason": "OK - 12972 Kanaele, Stream bestaetigt abspielbar",
-    "channel_count": 12972
-  },
-  {
     "portal": "http://ix.kingtv.pw:80",
     "mac": "00:1A:79:1D:12:72",
     "runtime_days": 0,
     "working": true,
     "reason": "OK - 12081 Kanaele, Stream bestaetigt abspielbar",
     "channel_count": 12081
+  },
+  {
+    "portal": "http://app.clubviipxc.com:8080/c",
+    "mac": "00:2A:01:91:1A:6A",
+    "runtime_days": 0,
+    "working": true,
+    "reason": "OK - 12972 Kanaele, Stream bestaetigt abspielbar",
+    "channel_count": 12972
   },
   {
     "portal": "http://app.clubviipxc.com:8080/c",
